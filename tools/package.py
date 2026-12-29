@@ -124,9 +124,11 @@ def package(target, binary, out, arm64=None):
         exe: data,
         script: (ROOT / script).read_bytes(),
         launcher: command,
-        "README.md": (ROOT / "README.md").read_bytes(),
         "SHA256.txt": (hashlib.sha256(data).hexdigest() + "\n").encode("ascii"),
     }
+    for name in ("README.md", "README.zh-CN.md", "THIRD-PARTY-NOTICES.txt",
+                 "docs/cover.svg", "docs/setup.png", "docs/guide.zh-CN.md", "tools/benchmark.ps1"):
+        files[name] = (ROOT / name).read_bytes()
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{NAME}-{VERSION}-{label}{'.zip' if win else '.tar.gz'}"
     if win:

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="204" viewBox="0 0 1120 204" role="img" aria-labelledby="name">
+  <title id="name">AI Chat Sync · Rust / CLI / MCP</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".35">
+      <stop stop-color="#082d30"/><stop offset="1" stop-color="#085246"/>
+    </linearGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.2" fill="#a9e8d1" opacity=".21"/>
+    </pattern>
+    <g id="chat" stroke-linejoin="round" stroke-width="3">
+      <path d="M0 14Q0 0 14 0H85Q99 0 99 14V46Q99 60 85 60H42L24 75V60H14Q0 60 0 46Z"/>
+      <path d="M18 21H77M18 37H55" fill="none" stroke-linecap="round" stroke-width="5"/>
+    </g>
+  </defs>
+  <rect width="1120" height="204" rx="24" fill="url(#sky)"/>
+  <rect x="540" width="580" height="204" rx="24" fill="url(#grid)"/>
+  <g transform="translate(49 48) scale(3)">
+    <rect x="1" y="1" width="34" height="34" rx="10" fill="#7ef2c4"/>
+    <path d="M9 16v-2a6 6 0 0 1 6-6h9m-3-3 3 3-3 3M27 20v2a6 6 0 0 1-6 6h-9m3-3-3 3 3 3" fill="none" stroke="#096952" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 14h12v8h-7l-4 3v-3h-1z" fill="#082d30"/>
+  </g>
+  <g font-family="Segoe UI,Ubuntu,Helvetica,Arial,sans-serif">
+    <text x="181" y="106" font-size="61" font-weight="700" letter-spacing="-2" fill="#fff">AI Chat Sync</text>
+    <text x="186" y="147" font-size="20" font-weight="600" letter-spacing="3" fill="#8de1bd">RUST  /  CLI  /  MCP</text>
+  </g>
+  <g stroke="#82e7bf" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M721 102H963" stroke-dasharray="3 9"/>
+    <path d="M779 70Q844 14 911 69l-1-17m1 17-18-1M910 134q-65 56-131 0l1 17m-1-17 18 1"/>
+  </g>
+  <use xlink:href="#chat" x="619" y="52" stroke="#6bc6a5" fill="#154840"/>
+  <use xlink:href="#chat" x="637" y="72" stroke="#adf6d5" fill="#11443d"/>
+  <circle cx="845" cy="102" r="41" fill="#8aefc6"/>
+  <g stroke="#0c433b" stroke-width="5" stroke-linecap="round">
+    <path d="M833 98v-8a12 12 0 0 1 24 0v8" fill="none"/>
+    <rect x="827" y="96" width="36" height="25" rx="5" fill="#0c433b"/>
+    <path d="M845 106v5" stroke="#8aefc6"/>
+  </g>
+  <use xlink:href="#chat" x="952" y="72" stroke="#123c39" fill="#e3fff3"/>
+  <circle cx="1043" cy="66" r="18" fill="#7ef2c4" stroke="#09483e" stroke-width="4"/>
+  <path d="m1035 65 6 6 10-11" fill="none" stroke="#0c433b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -65,7 +65,7 @@ fn timestamp(input: &str) -> String {
     String::new()
 }
 
-// Preserve the Python archive's import IDs. Hash ASCII-escaped compact JSON
+// Preserve v1 import IDs. Hash ASCII-escaped compact JSON
 // directly, without building another copy of a potentially long transcript.
 struct AsciiHash(Sha256);
 impl Write for AsciiHash {

@@ -1,0 +1,19 @@
+[package]
+name = "ai-chat-sync-tools"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+publish = false
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+dirs = "6"
+flate2 = "1.2"
+hex = "0.4"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+tar = "0.4.47"
+toml = "0.9.8"
+zip = { version = "8.6", default-features = false, features = ["deflate"] }

@@ -1,6 +1,6 @@
 # AI Chat Sync 0.6.0 · 会话仓库、Rust CLI 与 MCP
 
-把各个 AI 客户端的本地会话按项目归档。可在终端搜索、分页阅读或生成交接摘录，也能通过标准输入输出接入 Codex 等 MCP 客户端。不同设备可以使用同一个专用私有 Git 仓库同步密文。运行预编译程序无需 Python、Node 或 Rust，离线模式也不需要 Git。远端同步需要 Git 和托管平台凭据。
+把各个 AI 客户端的本地会话按项目归档。可在终端搜索、分页阅读或生成交接摘录，也能通过标准输入输出接入 Codex 等 MCP 客户端。桌面版内置原生客户端界面与系统托盘（无浏览器或本机网页服务），运行期间后台自动定时同步。不同设备可以使用同一个专用私有 Git 仓库同步密文。离线模式不需要 Git，远端同步需要 Git 和托管平台凭据。
 
 ## 语言设置
 
@@ -28,7 +28,7 @@ $cli = Join-Path $env:LOCALAPPDATA 'AIChatSync\bin\ai-chat-sync.exe'
 4. 核对授权项目范围，勾选确认后按“验证并启用同步”。程序只读检查私有权限、Git 内容与已有密钥标记。检查成功后启用 `remote`。下一次运行 `sync` 或 MCP、watch 定时同步时，才会发送授权范围内的加密历史及新增会话。已启用的地址不会被向导覆盖。
 5. **恢复密码可选**。归档、搜索和同步均可直接使用。如果打开了密码设置，留空后点击“暂不设置，继续使用”即可。跳过会清空输入，不会创建或更改仓库中的密钥备份。换机前可在原设备补设密码，也可导出离线密钥。
 
-本机页面使用临时 127.0.0.1 地址，未打开设置时不会有网页服务。点击“退出设置”可停止服务，闲置 15 分钟也会自动退出。无图形界面时可用下列命令，或使用 `ui --no-open` 打印本机临时地址。请勿转发临时页面链接。自定义资料库需在命令中加上 `--root <archive-path>`。
+桌面客户端不启动任何 HTTP 服务或浏览器页面，关闭窗口会隐藏到系统托盘并继续后台定时同步（托盘菜单可选“打开窗口”“立即同步”“退出”）。使用 `ui --minimized` 可启动后直接隐藏到托盘。无图形界面的 Linux musl 服务器版请使用下列命令行命令。自定义资料库需在命令中加上 `--root <archive-path>`。
 
 ```text
 ai-chat-sync repo account --provider gitee
@@ -247,8 +247,8 @@ sh ./setup.sh --all-projects --client codex --remote 'https://gitee.com/your-nam
 
 开发使用 Rust 1.96+、Git、C 编译器和目标平台开发工具。Windows 使用 MSVC Build Tools 与 Windows SDK，macOS 使用 Xcode Command Line Tools，Linux 需 C 工具链及开发头文件。运行 `cargo test --locked --all-targets` 测试，`cargo build --locked --release` 构建。可执行文件位于 target/release。原生构建后可执行 `sh tests/unix-install.sh target/release/ai-chat-sync` 或 `.\tests\windows-install.ps1 -Binary .\target\release\ai-chat-sync.exe` 测试安装流程。
 
-源码包中的 `.github/workflows/platforms.yml` 是可选的手动构建工作流。执行时必须以本项目为仓库根目录。它只构建源码和测试合成数据，不需要提供资料库、密钥或远端令牌。本地打包脚本 `tools/package.py` 使用 Python 3 标准库，仅构建时使用。示例为 `python tools/package.py --target x86_64-pc-windows-msvc --binary target/release/ai-chat-sync.exe --out dist`。从 Windows 交叉编译 Unix 时可选用 `tools/cross.ps1`，先运行 `rustup target add 目标三元组` 和 `cargo fetch --locked --target 目标三元组`，再用独立 PowerShell 7 进程执行 `pwsh -File tools/cross.ps1 -Target 目标三元组 -Zig 完整的zig.exe路径`。测试工具链为 Zig 0.15.2。
+源码包中的 `.github/workflows/platforms.yml` 是可选的手动构建工作流。执行时必须以本项目为仓库根目录。它只构建源码和测试合成数据，不需要提供资料库、密钥或远端令牌。本地打包与第三方许可收集均已改为纯 Rust 工具（`tools/Cargo.toml`），无需 Python。示例为 `cargo run --release --locked --manifest-path tools/Cargo.toml --bin package -- --target x86_64-pc-windows-msvc --binary target/release/ai-chat-sync.exe --out dist`。从 Windows 交叉编译 Unix 时可选用 `tools/cross.ps1`，先运行 `rustup target add 目标三元组` 和 `cargo fetch --locked --target 目标三元组`，再用独立 PowerShell 7 进程执行 `pwsh -File tools/cross.ps1 -Target 目标三元组 -Zig 完整的zig.exe路径`。测试工具链为 Zig 0.15.2。
 
-可选浏览器回归测试需要 Node.js、Playwright 和 Chromium。执行 `node tests/repository-page.cjs 程序路径`，可用环境变量 TEST_CHROME 指定浏览器。测试使用独立资料库和模拟的平台响应。
+无界面的 Linux `musl` 静态版请追加 `--no-default-features` 编译（关闭 `gui` feature）。
 
 升级前停止旧版定时进程，关闭占用旧程序的客户端并备份。已有 Rust 资料库可不带初始化选项运行 `.\setup.ps1`。Rust 沿用 v1 数据格式和密钥。不要同时运行新旧版同步程序。

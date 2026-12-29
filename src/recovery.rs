@@ -1,4 +1,4 @@
-//! Passwords arrive only over the guarded loopback UI. No command-line arguments,
+//! Passwords arrive only in memory from the native desktop client. No command-line arguments,
 //! browser storage, Git credentials, or plaintext key files are used for recovery.
 mod envelope;
 mod migrate;
@@ -45,6 +45,19 @@ pub(crate) fn known(root: &Path, cfg: &Config) -> bool {
     .ok()
     .and_then(|db| index::state(&db, KEY).ok().flatten())
     .is_some_and(|s| s == *remote)
+}
+
+pub(crate) fn check_format(bytes: &[u8]) -> Result<()> {
+    envelope::check_format(bytes)
+}
+
+pub(crate) fn record_backup_presence(root: &Path, remote: &str, present: bool) -> Result<()> {
+    if !root.join("history.db").is_file() {
+        return Ok(());
+    }
+    let db = index::connect(root)?;
+    index::set(&db, KEY, if present { remote } else { "" })?;
+    Ok(())
 }
 
 fn lock(root: &Path) -> Result<fs::File> {

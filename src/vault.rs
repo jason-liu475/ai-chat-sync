@@ -1,4 +1,4 @@
-//! Authenticated, Python v1 compatible envelopes. Only ciphertext goes to Git.
+//! Authenticated v1 envelopes. Only ciphertext goes to Git.
 use crate::i18n::tr;
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use ring::{

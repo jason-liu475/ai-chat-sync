@@ -9,7 +9,7 @@ You worked out a fix with Cursor at the office. At home, you open Codex. **Ask w
 **[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [All downloads](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
 
 - **$0 to run locally.** Search offline without an account, API key, subscription or server. Your AI client and optional Git host have their own terms and limits.
-- **Unpack and run.** A native Rust executable, a local setup page and a CLI. No Python, Node.js or Rust installation needed.
+- **Unpack and run.** A native Rust desktop client with system tray and CLI. No Python, Node.js or browser page needed.
 - **Light enough to leave running.** In a Windows test, the idle MCP process used 9.8 MiB with background scans off. A search across 1,000 short chats took 261 ms. [See the measurements](#performance).
 - **You decide what travels.** Keep everything on one computer, or sync encrypted conversations through a dedicated private GitHub, Gitee or GitLab.com repository.
 
@@ -72,7 +72,7 @@ Five read-only MCP tools cover status, projects, search, reading and handoff. By
 
 ## Move to another computer
 
-1. **On the first computer**, open `ui`. The setup page runs on `127.0.0.1`. Choose **New private repository** or **Connect existing repository**. Check the address and scope, enable sync and run `sync`. Git and credentials for the private repository are required.
+1. **On the first computer**, open `ui` to launch the native desktop client (with system tray and background scheduled sync). Choose **New private repository** or **Connect existing repository**. Check the address and scope, enable sync (optionally syncing immediately in the same step). Git and credentials for the private repository are required.
 2. **Choose a recovery method.** Set **Recovery password** to back up an encrypted copy of your key after the first sync. You can skip this and use `export-key` later. Store raw keys offline.
 3. **On the new computer**, authorize Git, then choose **Restore from repository** and enter the repository address and recovery password. The default is download only. Select **Merge local chats and enable two-way sync** to merge authorized local chats and enable two-way sync. With an offline key, use `init --key-file` instead.
 

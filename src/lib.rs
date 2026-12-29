@@ -39,11 +39,12 @@ pub trait Sink {
 }
 pub mod archive;
 pub mod config;
+#[cfg(feature = "gui")]
+pub mod gui;
 pub mod i18n;
 pub mod imports;
 pub mod index;
 pub mod local;
-pub mod local_page;
 pub mod mcp;
 pub mod reader;
 mod recovery;

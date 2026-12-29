@@ -9,7 +9,7 @@
 **[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [全部版本](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
 
 - **本地使用 0 成本。** 断网也能归档和搜索，无需注册、订阅、购买模型 API 或租服务器。你使用的 AI 客户端和可选的 Git 托管服务各有自己的费用与额度。
-- **解压即用。** 一个 Rust 可执行文件，内置本机设置页和命令行，无需安装 Python、Node.js 或 Rust。
+- **解压即用。** 一个 Rust 原生桌面客户端（含系统托盘与后台定时同步）和命令行工具，无需浏览器页面、Python、Node.js 或 Rust。
 - **占用小，找得快。** Windows 实测，关闭后台扫描后 MCP 空闲占用约 9.8 MiB，在 1,000 条短会话中搜索一次约 261 毫秒。[查看测试方法](#性能实测)
 - **数据放在哪，由你决定。** 只在本机使用，或把加密会话同步到自己专用的 GitHub、Gitee、GitLab.com 私有仓库。
 

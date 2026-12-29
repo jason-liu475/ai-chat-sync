@@ -20,7 +20,7 @@ SQLite is bundled through libsqlite3-sys. SQLCipher is not enabled.
 The Zstandard source tree includes alternative BSD and GPLv2 texts.
 ring includes notices for BoringSSL, fiat-crypto and once_cell.
 
-Generated offline with Python 3.11+ by running python tools/notices.py
+Generated offline by running cargo run --manifest-path tools/Cargo.toml --bin notices
 after fetching the locked dependencies. This inventory covers the Cargo
 packages, not the compiler, platform SDKs or system runtime libraries.
 

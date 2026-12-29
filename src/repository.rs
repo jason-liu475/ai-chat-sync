@@ -45,6 +45,9 @@ pub enum Command {
         remote: String,
         #[arg(long, help = crate::i18n::tr("确认启用同步", "Confirm enabling sync"))]
         confirm: bool,
+        #[arg(long, help = crate::i18n::tr("启用后立即扫描本机并执行一次双向同步", "Scan locally and run one sync immediately after enabling"))]
+        #[serde(default)]
+        sync: bool,
     },
     #[command(about = crate::i18n::tr("移除本机待启用的地址，保留远端仓库和所有会话", "Discard the pending local URL and keep the remote repository and chats"))]
     Discard {
@@ -90,11 +93,36 @@ trait Provider {
     fn account(&self, provider: &str) -> Result<String>;
     fn create(&self, provider: &str, name: &str, account: &str) -> Result<String>;
     fn verify(&self, remote: &str) -> Result<()>;
+    fn inspect(&self, root: &Path, remote: &str) -> Result<Value>;
     fn check_contents(&self, root: &Path, remote: &str) -> Result<()>;
 }
 struct Live;
 #[cfg(test)]
 mod tests;
+fn inspect_store(root: &Path, remote: &str) -> Result<Value> {
+    let vault = Vault::load(root)?;
+    // A failed check must not bind the device's persistent Git cache or publish any data.
+    let scratch = tempfile::tempdir_in(root)?;
+    let mut git = GitStore::new(scratch.path(), remote)?;
+    git.pull()?;
+    if !git.snapshot().contains_key("vault.bin") {
+        let _ = crate::recovery::record_backup_presence(root, remote, false);
+        return Ok(json!({"archive":"empty","recovery_enabled":false}));
+    }
+    let marker = git.read("vault.bin")?;
+    let archive = if vault.open("vault.bin", marker).is_ok_and(|v| v == MARKER) {
+        "matching"
+    } else {
+        "mismatch"
+    };
+    let recovery_enabled = git
+        .read_recovery()
+        .ok()
+        .flatten()
+        .is_some_and(|bytes| crate::recovery::check_format(&bytes).is_ok());
+    let _ = crate::recovery::record_backup_presence(root, remote, recovery_enabled);
+    Ok(json!({"archive":archive,"recovery_enabled":recovery_enabled}))
+}
 impl Provider for Live {
     fn account(&self, provider: &str) -> Result<String> {
         transport::account(provider)
@@ -105,22 +133,18 @@ impl Provider for Live {
     fn verify(&self, remote: &str) -> Result<()> {
         transport::verify_private(remote)
     }
+    fn inspect(&self, root: &Path, remote: &str) -> Result<Value> {
+        inspect_store(root, remote)
+    }
     fn check_contents(&self, root: &Path, remote: &str) -> Result<()> {
-        let vault = Vault::load(root)?;
-        // A failed check must not bind the device's persistent Git cache or publish any data.
-        let scratch = tempfile::tempdir_in(root)?;
-        let mut git = GitStore::new(scratch.path(), remote)?;
-        git.pull()?;
-        if git.snapshot().contains_key("vault.bin") {
-            let marker = git.read("vault.bin")?;
-            ensure!(
-                vault.open("vault.bin", marker).is_ok_and(|v| v == MARKER),
-                crate::i18n::tr(
-                    "已有归档与本机密钥不匹配。请用首台设备导出的恢复密钥初始化独立资料库。",
-                    "This archive uses a different key. Initialize a separate archive with a recovery key from your first device."
-                )
-            );
-        }
+        let check = inspect_store(root, remote)?;
+        ensure!(
+            check["archive"] != "mismatch",
+            crate::i18n::tr(
+                "已有归档与本机密钥不匹配。请在「从仓库恢复」中输入原设备的恢复密码并勾选合并，或用离线密钥文件初始化独立资料库。",
+                "This archive uses a different key. Choose Restore from repository with your recovery password and merge enabled, or initialize a separate archive with an offline key file."
+            )
+        );
         Ok(())
     }
 }
@@ -206,6 +230,8 @@ fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
         )
     );
     let mut created = false;
+    let mut remote_check = None;
+    let sync_after = matches!(action, Command::Enable { sync: true, .. });
     match action {
         Command::Connect { .. } | Command::Create { .. } => {
             ensure!(
@@ -219,6 +245,7 @@ fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
                 Command::Connect { remote } => {
                     let remote = transport::validate_remote(remote.trim())?;
                     api.verify(&remote)?;
+                    remote_check = Some(api.inspect(root, &remote)?);
                     remote
                 }
                 Command::Create {
@@ -276,7 +303,45 @@ fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
         }
         return Err(err);
     }
-    status(root)
+    drop(lock);
+    let mut out = status(root)?;
+    if let Some(check) = remote_check {
+        if check["recovery_enabled"] == true {
+            out["recovery_enabled"] = json!(true);
+        }
+        out["remote_check"] = check;
+    }
+    if sync_after {
+        out["transfer"] = run_sync_transfer(root, "enable");
+        if let Ok(fresh) = status(root) {
+            let transfer = out["transfer"].take();
+            out = fresh;
+            out["transfer"] = transfer;
+        }
+    }
+    Ok(out)
+}
+
+fn run_sync_transfer(root: &Path, mode: &str) -> Value {
+    let Some(home) = dirs::home_dir() else {
+        return json!({"mode":mode,"received":0,"sent":0,"merged":false,"retry":true});
+    };
+    match crate::archive::sync(root, &home, false, false) {
+        Ok(s) => json!({
+            "mode": mode,
+            "received": s["received"].as_u64().unwrap_or(0),
+            "sent": s["sent"].as_u64().unwrap_or(0),
+            "merged": false,
+            "retry": false
+        }),
+        Err(_) => json!({
+            "mode": mode,
+            "received": 0,
+            "sent": 0,
+            "merged": false,
+            "retry": true
+        }),
+    }
 }
 
 pub fn run(root: &Path, action: Command) -> Result<Value> {
@@ -286,6 +351,34 @@ pub fn run(root: &Path, action: Command) -> Result<Value> {
 pub fn request(root: &Path, action: &str, mut params: Value) -> Result<Value> {
     if matches!(action, "set-recovery" | "restore" | "recovery-info") {
         return crate::recovery::request(root, action, params);
+    }
+    if action == "sync" {
+        let obj = params
+            .as_object()
+            .context(crate::i18n::tr("请求格式无效", "Invalid request format."))?;
+        ensure!(
+            obj.is_empty(),
+            crate::i18n::tr("操作或参数无效", "Invalid action or arguments.")
+        );
+        let cfg = Config::load(root)?;
+        ensure!(
+            !cfg.remote.is_empty(),
+            crate::i18n::tr("尚未启用远端同步。", "Remote sync is not enabled yet.")
+        );
+        let home = dirs::home_dir().context(crate::i18n::tr(
+            "找不到用户目录。",
+            "Could not locate your home directory.",
+        ))?;
+        let s = crate::archive::sync(root, &home, false, false)?;
+        let mut out = status(root)?;
+        out["transfer"] = json!({
+            "mode": "sync",
+            "received": s["received"].as_u64().unwrap_or(0),
+            "sent": s["sent"].as_u64().unwrap_or(0),
+            "merged": false,
+            "retry": false
+        });
+        return Ok(out);
     }
     if action == "language" {
         use crate::i18n::Mode;

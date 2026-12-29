@@ -168,7 +168,7 @@ fn takeout_activity_ignores_script_and_other_exports() {
 }
 
 #[test]
-fn markdown_fences_and_python_compatible_id() {
+fn markdown_fences_and_v1_compatible_id() {
     let tmp = tempfile::tempdir().unwrap();
     fs::create_dir_all(tmp.path().join("doubao/house")).unwrap();
     fs::write(

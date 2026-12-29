@@ -6,6 +6,8 @@ const URL: &str = "https://gitee.com/user/ai-chat-history.git";
 struct Mock {
     posts: Cell<usize>,
     refuse: bool,
+    archive: &'static str,
+    has_recovery: bool,
 }
 impl Provider for Mock {
     fn account(&self, _: &str) -> Result<String> {
@@ -20,6 +22,14 @@ impl Provider for Mock {
     fn verify(&self, _: &str) -> Result<()> {
         ensure!(!self.refuse, "not private");
         Ok(())
+    }
+    fn inspect(&self, _: &Path, _: &str) -> Result<Value> {
+        let archive = if self.archive.is_empty() {
+            "empty"
+        } else {
+            self.archive
+        };
+        Ok(json!({"archive":archive,"recovery_enabled":self.has_recovery}))
     }
     fn check_contents(&self, _: &Path, _: &str) -> Result<()> {
         ensure!(!self.refuse, "wrong key");
@@ -38,6 +48,7 @@ fn enable(confirm: bool) -> Command {
     Command::Enable {
         remote: URL.into(),
         confirm,
+        sync: false,
     }
 }
 fn init(root: &Path) -> Result<()> {
@@ -100,7 +111,8 @@ fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
             &root,
             Command::Enable {
                 remote: "https://gitee.com/user/other".into(),
-                confirm: true
+                confirm: true,
+                sync: false,
             },
             &mock
         )
@@ -175,6 +187,29 @@ fn connect_verify_discard_and_strict_request_validation() -> Result<()> {
         "local"
     );
     assert_eq!(mock.posts.get(), 0);
+    Ok(())
+}
+
+#[test]
+fn connect_reports_mismatched_archive_and_sync_request_is_strict() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    init(root)?;
+    assert!(request(root, "sync", json!({"extra":true})).is_err());
+    assert!(request(root, "sync", json!({})).is_err());
+    let mismatch = Mock {
+        archive: "mismatch",
+        has_recovery: true,
+        ..Default::default()
+    };
+    let connected = execute(root, Command::Connect { remote: URL.into() }, &mismatch)?;
+    assert_eq!(connected["state"], "staged");
+    assert_eq!(connected["recovery_enabled"], true);
+    assert_eq!(
+        connected["remote_check"],
+        json!({"archive":"mismatch","recovery_enabled":true})
+    );
+    assert!(Config::load(root)?.remote.is_empty());
     Ok(())
 }
 

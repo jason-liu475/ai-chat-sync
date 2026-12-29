@@ -2,7 +2,7 @@ use ai_chat_sync::{
     archive,
     config::{Config, SOURCES, backup},
     i18n::{self, Mode, tr},
-    index, local, local_page, mcp, reader, repository, startup,
+    index, local, mcp, reader, repository, startup,
 };
 use anyhow::{Context, Result, ensure};
 use clap::{Args, Parser, Subcommand};
@@ -51,11 +51,11 @@ enum Action {
         #[arg(value_name = "auto|zh|en", help = tr("auto 跟随系统，zh 简体中文，en 英文。省略时查看当前设置", "Use auto for the system language, zh for Chinese or en for English. Omit to show the current setting"))]
         mode: Option<Mode>,
     },
-    #[command(about = tr("打开本机会话仓库页面，创建、连接或查看私有 Git 仓库", "Open the local setup page to create, connect or view a private Git repository"))]
+    #[command(about = tr("打开原生桌面客户端与系统托盘，后台自动定时同步", "Open the native desktop client with system tray and background scheduled sync"))]
     Ui {
-        #[arg(help = tr("仅打印本机访问地址，不启动浏览器", "Print the local URL without launching a browser"))]
+        #[arg(help = tr("启动后直接隐藏到系统托盘后台运行", "Start hidden in the system tray running background sync"))]
         #[arg(long)]
-        no_open: bool,
+        minimized: bool,
     },
     #[command(about = tr("管理会话仓库。默认在本机查看已保存的地址", "Manage the chat repository or show its saved address"))]
     Repo {
@@ -241,13 +241,30 @@ fn run(args: Cli) -> Result<Option<Value>> {
     let out = match args.cmd {
         Action::Language { mode: Some(mode) } => i18n::save(&root, mode)?,
         Action::Language { mode: None } => i18n::activate(&root, args.lang),
-        Action::Ui { no_open } => {
-            local_page::serve(
-                include_str!("repository.html"),
-                !no_open,
-                move |action, params| repository::request(&root, action, params),
-            )?;
-            return Ok(None);
+        Action::Ui { minimized } => {
+            #[cfg(all(windows, feature = "gui"))]
+            {
+                use windows_sys::Win32::System::Console::{FreeConsole, GetConsoleProcessList};
+                // Hide the console when launched directly (e.g., double-clicking the executable).
+                unsafe {
+                    if GetConsoleProcessList(&mut 0u32, 1) == 1 {
+                        FreeConsole();
+                    }
+                }
+            }
+            #[cfg(feature = "gui")]
+            {
+                ai_chat_sync::gui::run(root, minimized)?;
+                return Ok(None);
+            }
+            #[cfg(not(feature = "gui"))]
+            {
+                let _ = minimized;
+                anyhow::bail!(tr(
+                    "当前为无界面命令行版本（CLI）。请使用 repo、sync、watch 或 search 命令，或下载桌面客户端版本。",
+                    "This build is a headless CLI. Use repo, sync, watch or search commands, or download the desktop client build."
+                ));
+            }
         }
         Action::Repo { action } => {
             repository::run(&root, action.unwrap_or(repository::Command::Show))?

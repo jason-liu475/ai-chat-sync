@@ -1,0 +1,103 @@
+name: Build and verify CLI packages
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-2025
+            extension: .exe
+            native: true
+          - target: aarch64-pc-windows-msvc
+            runner: windows-11-arm
+            extension: .exe
+            native: true
+          - target: i686-pc-windows-msvc
+            runner: windows-2025
+            extension: .exe
+            native: false
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            deployment: '10.12'
+            native: true
+          - target: aarch64-apple-darwin
+            runner: macos-15
+            deployment: '11.0'
+            native: true
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            native: true
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+            native: true
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+            native: true
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+            native: true
+
+    env:
+      RUSTUP_TOOLCHAIN: '1.96.0'
+      RUSTFLAGS: ${{ contains(matrix.target, '-windows-') && '-C target-feature=+crt-static' || '' }}
+      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment }}
+      BINARY: target/${{ matrix.target }}/release/ai-chat-sync${{ matrix.extension }}
+      # Both musl jobs run on matching CPUs. Use musl for the bundled C dependencies too.
+      CC_x86_64_unknown_linux_musl: musl-gcc
+      CC_aarch64_unknown_linux_musl: musl-gcc
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+      CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: musl-gcc
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Rust target
+        run: rustup toolchain install ${{ env.RUSTUP_TOOLCHAIN }} --profile minimal --target ${{ matrix.target }} --no-self-update
+
+      - name: Install native musl compiler
+        if: endsWith(matrix.target, '-musl')
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y musl-tools
+
+      - name: Test the CLI, MCP and archive
+        if: matrix.native
+        run: cargo test --locked --all-targets --target ${{ matrix.target }}
+
+      - name: Build release executable
+        run: cargo build --locked --release --target ${{ matrix.target }}
+
+      - name: Verify Windows installation in an isolated directory
+        if: matrix.native && contains(matrix.target, '-windows-')
+        run: pwsh -NoProfile -File tests/windows-install.ps1 -Binary "${{ env.BINARY }}"
+
+      - name: Verify Unix installation in an isolated directory
+        if: matrix.native && runner.os != 'Windows'
+        run: sh tests/unix-install.sh "${{ env.BINARY }}"
+
+      - name: Create a standalone package
+        run: >-
+          ${{ contains(matrix.target, '-windows-') && 'python' || 'python3' }} tools/package.py
+          --target ${{ matrix.target }} --binary "${{ env.BINARY }}" --out dist
+
+      - name: Keep the package as a temporary workflow artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-chat-sync-${{ matrix.target }}
+          path: dist/ai-chat-sync-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7

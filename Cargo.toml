@@ -1,0 +1,40 @@
+[package]
+name = "ai-chat-sync"
+version = "0.5.1"
+edition = "2024"
+rust-version = "1.96"
+
+[dependencies]
+anyhow = "1"
+argon2 = {version="0.6", default-features=false, features=["alloc","zeroize"]}
+base64 = "0.22"
+chrono = { version="0.4", default-features=false, features=["now"] }
+clap = {version="4.5", features=["derive"]}
+dirs = "6"
+hex = "0.4"
+memchr = "2"
+regex = "1"
+quick-xml = {version="0.41",features=["escape-html"]}
+ring = "0.17"
+rusqlite = {version="0.37",features=["bundled"]}
+rustls = {version="0.23",default-features=false,features=["ring","std","tls12"]}
+serde = { version="1", features=["derive"] }
+serde_json = {version="1", features=["raw_value","preserve_order"]}
+sha1 = "0.10"
+sha2 = "0.10"
+tempfile = "3"
+ureq = {version="3.6",default-features=false,features=["rustls-no-provider","rustls-webpki-roots"]}
+zip = {version="8.6", default-features=false, features=["deflate"]}
+zstd = "0.13"
+zeroize = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = {version="0.61",features=["Win32_Foundation","Win32_Security_Cryptography","Win32_System_Memory","Win32_System_Console","Win32_System_Registry"]}
+
+[profile.release]
+codegen-units = 8
+lto = "thin"
+strip = "symbols"
+
+[profile.dev]
+debug = 0

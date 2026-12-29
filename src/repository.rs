@@ -1,0 +1,263 @@
+//! The UI and terminal share one provisioning workflow. No credentials cross the UI boundary.
+use crate::{
+    config::{Config, SOURCES},
+    index, reader,
+    transport::{self, GitStore},
+    vault::{MARKER, Vault},
+};
+use anyhow::{Context, Result, bail, ensure};
+use clap::Subcommand;
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use std::{fs, io::Write, path::Path};
+
+#[derive(Subcommand, Deserialize, Serialize)]
+#[serde(tag = "action", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Command {
+    /// 查看仓库网页链接、Git 地址和启用状态，不访问网络
+    Show,
+    /// 根据本机已有凭据，查询将用于建仓的个人账号
+    Account {
+        #[arg(long, value_parser = ["gitee", "github", "gitlab"])]
+        provider: String,
+    },
+    /// 在确认的个人账号下创建私有空仓库并保存地址，暂不上传
+    Create {
+        #[arg(long, value_parser = ["gitee", "github", "gitlab"])]
+        provider: String,
+        /// 先用 repo account 确认账号
+        #[arg(long)]
+        account: String,
+        #[arg(long, default_value = "ai-chat-history")]
+        name: String,
+        /// 确认创建远端私有仓库
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// 验证并保存已有私有仓库的 HTTPS 或 SSH 地址，暂不上传
+    Connect { remote: String },
+    /// 核对已保存的地址与仓库内容，允许下次同步发送范围内的加密会话
+    Enable {
+        remote: String,
+        #[arg(long)]
+        confirm: bool,
+    },
+    /// 移除本机待启用的地址，保留远端仓库和所有会话
+    Discard { remote: String },
+}
+
+pub fn details(cfg: &Config) -> Result<Value> {
+    match (&*cfg.remote, &*cfg.pending_remote) {
+        ("", "") => Ok(Value::Null),
+        ("", pending) => transport::describe_remote(pending),
+        (active, _) => transport::describe_remote(active),
+    }
+}
+
+pub(crate) fn status(root: &Path) -> Result<Value> {
+    if !root.join("config.json").try_exists()? {
+        return Ok(json!({"state":"uninitialized","repository":null}));
+    }
+    let cfg = Config::load(root)?;
+    // A missing/unavailable SQLite index must not hide the saved address.
+    let stats = reader::call(root, None, "sync_status", &Value::Null).unwrap_or(Value::Null);
+    let state = if !cfg.remote.is_empty() {
+        "configured"
+    } else if !cfg.pending_remote.is_empty() {
+        "staged"
+    } else {
+        "local"
+    };
+    Ok(json!({
+        "state":state, "repository":details(&cfg)?,
+        "recovery_enabled":crate::recovery::known(root,&cfg),
+        "sessions":stats["sessions"],"pending":stats["pending"],
+        "last_remote":stats["last_remote"],"last_scan":stats["last_scan"],
+        "sync_error":stats["error"].as_str().is_some_and(|s|!s.is_empty()),
+        "interval":cfg.interval, "all_projects":cfg.projects.iter().any(|s|s=="*"),
+        "project_count":cfg.projects.len(), "excluded_count":cfg.exclude.len()
+    }))
+}
+
+trait Provider {
+    fn account(&self, provider: &str) -> Result<String>;
+    fn create(&self, provider: &str, name: &str, account: &str) -> Result<String>;
+    fn verify(&self, remote: &str) -> Result<()>;
+    fn check_contents(&self, root: &Path, remote: &str) -> Result<()>;
+}
+struct Live;
+#[cfg(test)]
+mod tests;
+impl Provider for Live {
+    fn account(&self, provider: &str) -> Result<String> {
+        transport::account(provider)
+    }
+    fn create(&self, provider: &str, name: &str, account: &str) -> Result<String> {
+        transport::create_private(provider, name, account)
+    }
+    fn verify(&self, remote: &str) -> Result<()> {
+        transport::verify_private(remote)
+    }
+    fn check_contents(&self, root: &Path, remote: &str) -> Result<()> {
+        let vault = Vault::load(root)?;
+        // A failed check must not bind the device's persistent Git cache or publish any data.
+        let scratch = tempfile::tempdir_in(root)?;
+        let mut git = GitStore::new(scratch.path(), remote)?;
+        git.pull()?;
+        if git.snapshot().contains_key("vault.bin") {
+            let marker = git.read("vault.bin")?;
+            ensure!(
+                vault.open("vault.bin", marker).is_ok_and(|v| v == MARKER),
+                "已有归档与本机密钥不匹配。请用首台设备导出的恢复密钥初始化独立资料库。"
+            );
+        }
+        Ok(())
+    }
+}
+
+fn persist(root: &Path, original: &str, cfg: &Config) -> Result<()> {
+    let path = root.join("config.json");
+    // Preserve fields added by a newer build or maintained by the owner.
+    let mut raw: Value = serde_json::from_str(original.trim_start_matches('\u{feff}'))?;
+    raw["remote"] = json!(cfg.remote);
+    if cfg.pending_remote.is_empty() {
+        raw.as_object_mut()
+            .context("配置格式无效")?
+            .remove("pending_remote");
+    } else {
+        raw["pending_remote"] = json!(cfg.pending_remote);
+    }
+    let mut file = tempfile::NamedTempFile::new_in(root)?;
+    serde_json::to_writer_pretty(&mut file, &raw)?;
+    file.write_all(b"\n")?;
+    file.as_file().sync_all()?;
+    ensure!(
+        fs::read_to_string(&path)? == original,
+        "本地配置已更改，请刷新页面"
+    );
+    file.persist(path)
+        .map_err(|_| anyhow::anyhow!("无法保存本地配置，请检查目录权限"))?;
+    Ok(())
+}
+
+fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
+    match action {
+        Command::Show => return status(root),
+        Command::Account { provider } => return Ok(json!({"account":api.account(&provider)?})),
+        Command::Create { confirm: false, .. } => {
+            bail!("请核对平台和个人账号，确认后使用 --confirm 新建私有仓库")
+        }
+        Command::Enable { confirm: false, .. } => {
+            bail!("启用后会同步已授权的会话，请核对地址和范围后使用 --confirm")
+        }
+        _ => {}
+    }
+    let path = root.join("config.json");
+    ensure!(
+        path.is_file() && !path.is_symlink(),
+        "请先初始化本机资料库或检查配置文件"
+    );
+    let lock = fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(root.join("worker.lock"))?;
+    lock.try_lock()
+        .context("正在同步或配置仓库，请稍后刷新页面重试")?;
+    let original = fs::read_to_string(path)?;
+    let mut cfg = Config::load(root)?;
+    ensure!(
+        cfg.remote.is_empty(),
+        "此资料库已启用同步。更换仓库请使用独立的资料库，以免混用历史和密钥。"
+    );
+    let mut created = false;
+    match action {
+        Command::Connect { .. } | Command::Create { .. } => {
+            ensure!(
+                cfg.pending_remote.is_empty(),
+                "本机已有待启用地址，请先核对或移除它。"
+            );
+            cfg.pending_remote = match action {
+                Command::Connect { remote } => {
+                    let remote = transport::validate_remote(remote.trim())?;
+                    api.verify(&remote)?;
+                    remote
+                }
+                Command::Create {
+                    provider,
+                    name,
+                    account,
+                    ..
+                } => {
+                    created = true;
+                    api.create(&provider, name.trim(), account.trim())?
+                }
+                _ => unreachable!(),
+            };
+        }
+        Command::Discard { ref remote } | Command::Enable { ref remote, .. } => {
+            let remote = transport::validate_remote(remote.trim())?;
+            ensure!(
+                cfg.pending_remote == remote,
+                "地址与本机待启用仓库不一致，请刷新后核对。"
+            );
+            if matches!(action, Command::Enable { .. }) {
+                let bound = root.join("mirror.git/aichat-remote");
+                ensure!(
+                    !bound.try_exists()? || fs::read_to_string(bound)? == remote,
+                    "本机已绑定其他仓库，请改用独立资料库。"
+                );
+                api.check_contents(root, &remote)?;
+                cfg.remote = remote;
+            }
+            cfg.pending_remote.clear();
+        }
+        _ => unreachable!(),
+    }
+    cfg.validate()?;
+    if let Err(err) = persist(root, &original, &cfg) {
+        if created {
+            let r = details(&cfg)?;
+            bail!(
+                "仓库已创建，但地址未保存。请复制 {} 并通过“已有仓库”重新连接。",
+                r["web_url"].as_str().unwrap_or(&cfg.pending_remote)
+            );
+        }
+        return Err(err);
+    }
+    status(root)
+}
+
+pub fn run(root: &Path, action: Command) -> Result<Value> {
+    execute(root, action, &Live)
+}
+
+pub fn request(root: &Path, action: &str, mut params: Value) -> Result<Value> {
+    if matches!(action, "set-recovery" | "restore" | "recovery-info") {
+        return crate::recovery::request(root, action, params);
+    }
+    let args = params.as_object_mut().context("请求格式无效")?;
+    ensure!(!args.contains_key("action"), "重复的操作名");
+    if action == "init" {
+        ensure!(
+            params == json!({"all_projects":true}),
+            "请确认已获授权的项目范围"
+        );
+        Config::new(
+            String::new(),
+            vec!["*".to_owned()],
+            SOURCES.map(String::from).to_vec(),
+            300,
+        )?
+        .init(root, None)?;
+        index::connect(root)?;
+        return status(root);
+    }
+    args.insert(
+        "action".into(),
+        json!(if action == "status" { "show" } else { action }),
+    );
+    let command = serde_json::from_value(params).map_err(|_| anyhow::anyhow!("操作或参数无效"))?;
+    run(root, command)
+}

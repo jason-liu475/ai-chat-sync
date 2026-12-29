@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::{transport::validate_remote, vault::*};
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -25,15 +26,26 @@ impl Config {
         {
             use std::os::unix::fs::MetadataExt;
             private_root(root)?;
-            let cfg = fs::symlink_metadata(root.join("config.json")).context("需要先执行 init")?;
+            let cfg = fs::symlink_metadata(root.join("config.json")).context(tr(
+                "需要先执行 init",
+                "Run init first to create the local archive.",
+            ))?;
             ensure!(
                 cfg.is_file() && cfg.mode() & 0o022 == 0,
-                "config.json 必须为其他用户不可写的普通文件"
+                tr(
+                    "config.json 必须为其他用户不可写的普通文件",
+                    "config.json must be a regular file that other users cannot modify."
+                )
             );
         }
-        let text = fs::read_to_string(root.join("config.json")).context("需要先执行 init")?;
-        let mut res: Self = serde_json::from_str(text.trim_start_matches('\u{feff}'))
-            .map_err(|_| anyhow::anyhow!("config.json 格式错误"))?;
+        let text = fs::read_to_string(root.join("config.json")).context(tr(
+            "需要先执行 init",
+            "Run init first to create the local archive.",
+        ))?;
+        let mut res: Self =
+            serde_json::from_str(text.trim_start_matches('\u{feff}')).map_err(|_| {
+                anyhow::anyhow!(tr("config.json 格式错误", "Invalid config.json format."))
+            })?;
         res.validate()?;
         Ok(res)
     }
@@ -45,11 +57,14 @@ impl Config {
                     .device
                     .bytes()
                     .all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase()),
-            "设备配置无效"
+            tr("设备配置无效", "Invalid device configuration.")
         );
         ensure!(
             (30..=86400).contains(&self.interval),
-            "同步间隔为 30 到 86400 秒"
+            tr(
+                "同步间隔为 30 到 86400 秒",
+                "The sync interval must be between 30 and 86,400 seconds."
+            )
         );
         ensure!(
             !self.projects.is_empty()
@@ -58,17 +73,20 @@ impl Config {
                     .iter()
                     .chain(&self.exclude)
                     .all(|s| !s.trim().is_empty()),
-            "请指定允许归档的项目"
+            tr(
+                "请指定允许归档的项目",
+                "Specify which projects may be archived."
+            )
         );
         ensure!(
             self.aliases
                 .iter()
                 .all(|(k, v)| !k.trim().is_empty() && !v.trim().is_empty()),
-            "项目映射无效"
+            tr("项目映射无效", "Invalid project alias.")
         );
         ensure!(
             self.sources.iter().all(|s| SOURCES.contains(&s.as_str())),
-            "未知的本地数据来源"
+            tr("未知的本地数据来源", "Unknown local source.")
         );
         if !self.remote.is_empty() {
             self.remote = validate_remote(&self.remote)?;
@@ -76,7 +94,10 @@ impl Config {
         if !self.pending_remote.is_empty() {
             ensure!(
                 self.remote.is_empty(),
-                "已有同步地址，请先核对配置中的待启用地址"
+                tr(
+                    "已有同步地址，请先核对配置中的待启用地址",
+                    "A sync repository is already configured. Check the pending repository address in config.json."
+                )
             );
             self.pending_remote = validate_remote(&self.pending_remote)?;
         }
@@ -110,10 +131,16 @@ impl Config {
         self.init_with_key(root, &key)
     }
     pub(crate) fn init_with_key(&self, root: &Path, key: &[u8]) -> Result<()> {
-        ensure!(key.len() == 32, "无效的恢复密钥");
+        ensure!(
+            key.len() == 32,
+            tr("无效的恢复密钥", "Invalid recovery key.")
+        );
         ensure!(
             !root.is_symlink() && (!root.exists() || fs::read_dir(root)?.next().is_none()),
-            "请使用空目录，不能覆盖已有资料库"
+            tr(
+                "请使用空目录，不能覆盖已有资料库",
+                "Choose an empty directory. An existing archive cannot be overwritten."
+            )
         );
         let wrapped = protect(key, false)?;
         let mut dirs = fs::DirBuilder::new();
@@ -172,7 +199,10 @@ pub fn backup(root: &Path, path: &Path) -> Result<()> {
     ensure!(
         !parent.starts_with(root.canonicalize()?)
             && !parent.ancestors().any(|p| p.join(".git").exists()),
-        "请将恢复密钥备份到资料目录和 Git 工作区以外的离线介质"
+        tr(
+            "请将恢复密钥备份到资料目录和 Git 工作区以外的离线介质",
+            "Save the recovery key on offline storage outside the archive directory and any Git working tree."
+        )
     );
     create(path, &Vault::key(root)?)
 }
@@ -186,7 +216,7 @@ mod tests {
         let key = temp.path().join("test.key");
         create(&key, &[7; 32])?;
         let cfg = Config::new(String::new(), vec!["*".into()], vec![], 300)?;
-        let root = temp.path().join("测试 数据");
+        let root = temp.path().join("test data");
         cfg.init(&root, Some(&key))?;
         assert_eq!(&**Vault::key(&root)?, &[7; 32]);
         for len in [0, 31, 33] {

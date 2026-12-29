@@ -101,7 +101,9 @@ fn run_timed(mut cmd: Command, input: &[u8], seconds: u64, max: usize) -> Result
     if !input.is_empty() {
         cmd.stdin(Stdio::piped());
     }
-    let mut child = cmd.spawn().context("无法启动 Git。")?;
+    let mut child = cmd
+        .spawn()
+        .context(crate::i18n::tr("无法启动 Git。", "Could not start Git."))?;
     let mut stdin = child.stdin.take();
     let out = child.stdout.take().unwrap();
     let (tx, rx) = mpsc::channel();
@@ -122,12 +124,18 @@ fn run_timed(mut cmd: Command, input: &[u8], seconds: u64, max: usize) -> Result
         _ => {
             let _ = child.kill();
             let _ = child.wait();
-            bail!("Git 操作超时或响应过大。")
+            bail!(crate::i18n::tr(
+                "Git 操作超时或响应过大。",
+                "Git timed out or returned too much data."
+            ))
         }
     };
     ensure!(
         child.wait()?.success(),
-        "Git 操作失败，请检查网络、仓库权限及分支保护。"
+        crate::i18n::tr(
+            "Git 操作失败，请检查网络、仓库权限及分支保护。",
+            "Git operation failed. Check your network, repository permissions and branch protection."
+        )
     );
     Ok(data)
 }
@@ -139,7 +147,7 @@ fn stream<T>(
     let mut child = cmd
         .stdin(Stdio::piped())
         .spawn()
-        .context("无法启动 Git。")?;
+        .context(crate::i18n::tr("无法启动 Git。", "Could not start Git."))?;
     let result = f(
         &mut child.stdin.take().unwrap(),
         &mut BufReader::new(child.stdout.take().unwrap()),
@@ -149,7 +157,13 @@ fn stream<T>(
     }
     let status = child.wait()?;
     let value = result?;
-    ensure!(status.success(), "Git 对象流操作失败。");
+    ensure!(
+        status.success(),
+        crate::i18n::tr(
+            "Git 对象流操作失败。",
+            "Failed to process the Git object stream."
+        )
+    );
     Ok(value)
 }
 
@@ -173,11 +187,17 @@ impl GitStore {
             remote.is_absolute()
                 && remote.join("HEAD").is_file()
                 && remote.join("objects").is_dir(),
-            "需要本地测试裸仓库。"
+            crate::i18n::tr(
+                "需要本地测试裸仓库。",
+                "A local bare repository is required for this test."
+            )
         );
         Ok(Self::from_parts(
             root,
-            remote.to_str().context("无效路径")?.to_owned(),
+            remote
+                .to_str()
+                .context(crate::i18n::tr("无效路径", "Invalid path."))?
+                .to_owned(),
             true,
         ))
     }
@@ -228,11 +248,17 @@ impl GitStore {
     }
 
     fn small(&self, args: &[&str]) -> Result<String> {
-        let out = self.git(args).output().context("不能启动 Git。")?;
+        let out = self
+            .git(args)
+            .output()
+            .context(crate::i18n::tr("不能启动 Git。", "Could not start Git."))?;
         ensure!(
             out.status.success(),
-            "git {} 失败，请检查本地缓存。",
-            args[0]
+            if crate::i18n::is_zh() {
+                format!("git {} 失败，请检查本地缓存。", args[0])
+            } else {
+                format!("git {} failed. Check the local cache.", args[0])
+            }
         );
         Ok(String::from_utf8(out.stdout)?.trim().to_owned())
     }
@@ -250,7 +276,13 @@ impl GitStore {
     }
 
     fn init(&self) -> Result<()> {
-        ensure!(!linked(&self.root)?, "Git 缓存目录不能是链接。");
+        ensure!(
+            !linked(&self.root)?,
+            crate::i18n::tr(
+                "Git 缓存目录不能是链接。",
+                "The Git cache directory cannot be a link."
+            )
+        );
         fs::create_dir_all(&self.root)?;
         let marker = self.root.join("aichat-remote");
         if self.root.read_dir()?.next().is_none() {
@@ -273,7 +305,13 @@ impl GitStore {
             "objects/info",
             "objects/pack",
         ] {
-            ensure!(!linked(&self.root.join(part))?, "Git 缓存存在异常链接。");
+            ensure!(
+                !linked(&self.root.join(part))?,
+                crate::i18n::tr(
+                    "Git 缓存存在异常链接。",
+                    "Unexpected link in the Git cache."
+                )
+            );
         }
         ensure!(
             marker.is_file()
@@ -281,7 +319,10 @@ impl GitStore {
                 && self.root.join("HEAD").is_file()
                 && self.root.join("objects").is_dir()
                 && !self.root.join("objects/info/alternates").exists(),
-            "缓存已绑定其他远端或目录异常，请使用专用目录。"
+            crate::i18n::tr(
+                "缓存已绑定其他远端或目录异常，请使用专用目录。",
+                "This cache belongs to a different remote or the directory is invalid. Use a dedicated directory."
+            )
         );
         // No remote URL rewrites or config includes in this dedicated bare cache.
         let config = fs::read_to_string(self.root.join("config"))?;
@@ -290,7 +331,10 @@ impl GitStore {
             if line.is_empty() || line == "[core]" {
                 continue;
             }
-            let (k, v) = line.split_once('=').context("Git 缓存配置异常。")?;
+            let (k, v) = line.split_once('=').context(crate::i18n::tr(
+                "Git 缓存配置异常。",
+                "Invalid Git cache configuration.",
+            ))?;
             ensure!(
                 matches!(
                     k.trim(),
@@ -302,13 +346,22 @@ impl GitStore {
                         | "precomposeunicode"
                         | "logallrefupdates"
                 ) && matches!(v.trim(), "true" | "false" | "0"),
-                "非专用 Git 缓存配置。"
+                crate::i18n::tr(
+                    "非专用 Git 缓存配置。",
+                    "This Git cache contains unrelated settings."
+                )
             );
             if k.trim() == "bare" {
                 bare = v.trim() == "true";
             }
         }
-        ensure!(bare, "Git 缓存不是裸仓库。");
+        ensure!(
+            bare,
+            crate::i18n::tr(
+                "Git 缓存不是裸仓库。",
+                "The Git cache is not a bare repository."
+            )
+        );
         Ok(())
     }
 
@@ -324,10 +377,17 @@ impl GitStore {
                 if stdout.by_ref().take(4096).read_until(0, &mut line)? == 0 {
                     break;
                 }
-                ensure!(line.pop() == Some(0), "Git 对象路径异常。");
-                let (info, path) = std::str::from_utf8(&line)?
-                    .split_once('\t')
-                    .context("Git 对象信息异常。")?;
+                ensure!(
+                    line.pop() == Some(0),
+                    crate::i18n::tr("Git 对象路径异常。", "Invalid Git object path.")
+                );
+                let (info, path) =
+                    std::str::from_utf8(&line)?
+                        .split_once('\t')
+                        .context(crate::i18n::tr(
+                            "Git 对象信息异常。",
+                            "Invalid Git object metadata.",
+                        ))?;
                 let mut fields = info.split_ascii_whitespace();
                 let mode = fields.next();
                 let kind = fields.next();
@@ -341,20 +401,26 @@ impl GitStore {
                         && kind == Some("blob")
                         && is_hex(oid, 40)
                         && size <= MAX_BLOB,
-                    "远端有异常文件类型或文件超过 64 MiB。"
+                    crate::i18n::tr(
+                        "远端有异常文件类型或文件超过 64 MiB。",
+                        "The remote contains an unsupported file type or a file larger than 64 MiB."
+                    )
                 );
                 if matches!(path, "README.md" | ".gitignore" | "LICENSE") {
                     continue;
                 }
                 ensure!(
                     data_path(path),
-                    "仓库存在无关文件，请使用专用的私有归档仓库。"
+                    crate::i18n::tr(
+                        "仓库存在无关文件，请使用专用的私有归档仓库。",
+                        "The repository contains unrelated files. Use a dedicated private archive repository."
+                    )
                 );
                 entries.insert(path.to_owned(), oid.to_owned());
             }
             ensure!(
                 entries.is_empty() || entries.contains_key(VAULT),
-                "远端缺少密钥标记。"
+                crate::i18n::tr("远端缺少密钥标记。", "The remote key marker is missing.")
             );
             Ok(entries)
         })
@@ -397,15 +463,23 @@ impl GitStore {
                     advertised = line;
                 }
             }
-            branch = symref.context("远端无默认分支。")?.to_owned();
-            ensure!(!advertised.is_empty(), "无法验证远端 HEAD。");
+            branch = symref
+                .context(crate::i18n::tr(
+                    "远端无默认分支。",
+                    "The remote has no default branch.",
+                ))?
+                .to_owned();
+            ensure!(
+                !advertised.is_empty(),
+                crate::i18n::tr("无法验证远端 HEAD。", "Could not verify the remote HEAD.")
+            );
         }
         ensure!(
             branch.starts_with("refs/heads/")
                 && branch
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || b"._-/".contains(&b)),
-            "远端分支名称无效。"
+            crate::i18n::tr("远端分支名称无效。", "Invalid remote branch name.")
         );
         self.small(&["check-ref-format", &branch])?;
         if !advertised.is_empty()
@@ -432,7 +506,10 @@ impl GitStore {
                 )?;
             }
             head = self.small(&["rev-parse", "--verify", "refs/aichat/upstream^{commit}"])?;
-            ensure!(is_hex(&head, 40), "Git 缓存提交异常。");
+            ensure!(
+                is_hex(&head, 40),
+                crate::i18n::tr("Git 缓存提交异常。", "Invalid commit in the Git cache.")
+            );
         }
         self.entries = self.inspect(&head)?;
         self.head = Some(head);
@@ -445,7 +522,10 @@ impl GitStore {
     }
 
     pub fn read(&self, path: &str) -> Result<Vec<u8>> {
-        let oid = self.entries.get(path).context("远端归档文件不存在。")?;
+        let oid = self.entries.get(path).context(crate::i18n::tr(
+            "远端归档文件不存在。",
+            "The remote archive file does not exist.",
+        ))?;
         let mut data = Vec::new();
         stream(self.git(&["cat-file", "--batch"]), |input, output| {
             read_blob(input, output, oid, &mut data)
@@ -477,8 +557,14 @@ impl GitStore {
 
     fn commit(&self, parent: Option<&str>, changes: &[(&str, &[u8])]) -> Result<String> {
         let mut suffix = [0u8; 16];
-        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut suffix)
-            .map_err(|_| anyhow!("无法生成提交标识。"))?;
+        ring::rand::SecureRandom::fill(&ring::rand::SystemRandom::new(), &mut suffix).map_err(
+            |_| {
+                anyhow!(crate::i18n::tr(
+                    "无法生成提交标识。",
+                    "Could not generate a commit ID."
+                ))
+            },
+        )?;
         let reference = format!("refs/aichat/{}", hex::encode(suffix));
         let ts = SystemTime::now().duration_since(UNIX_EPOCH)?.as_secs();
         stream(
@@ -504,7 +590,10 @@ impl GitStore {
         )?;
         let commit = self.small(&["rev-parse", "--verify", &reference])?;
         self.small(&["update-ref", "-d", &reference])?;
-        ensure!(is_hex(&commit, 40), "本地提交异常。");
+        ensure!(
+            is_hex(&commit, 40),
+            crate::i18n::tr("本地提交异常。", "Invalid local commit.")
+        );
         Ok(commit)
     }
 
@@ -515,7 +604,10 @@ impl GitStore {
         for (path, bytes) in changes {
             ensure!(
                 data_path(path) && (1..=MAX_BLOB).contains(&bytes.len()),
-                "只允许密钥标记和不超过 64 MiB 的密文文件。"
+                crate::i18n::tr(
+                    "只允许密钥标记和不超过 64 MiB 的密文文件。",
+                    "Only the key marker and encrypted files up to 64 MiB are allowed."
+                )
             );
         }
         if self.head.is_none() {
@@ -525,7 +617,7 @@ impl GitStore {
         let branch = self.branch.clone();
         ensure!(
             marker.is_some() || changes.contains_key(VAULT),
-            "缺少密钥标记。"
+            crate::i18n::tr("缺少密钥标记。", "Missing key marker.")
         );
         // SHA-1 here is only the file identifier used by a SHA-1-format Git
         // repository. Content authentication is done by the archive layer.
@@ -547,7 +639,10 @@ impl GitStore {
         for attempt in 0..4 {
             ensure!(
                 self.branch == branch && self.entries.get(VAULT) == marker.as_ref(),
-                "归档密钥标记或默认分支已变化。"
+                crate::i18n::tr(
+                    "归档密钥标记或默认分支已变化。",
+                    "The archive key marker or default branch changed."
+                )
             );
             let mut pending = Vec::new();
             for (path, data, original, oid) in &ids {
@@ -557,11 +652,17 @@ impl GitStore {
                 }
                 ensure!(
                     *path != VAULT || current.is_none(),
-                    "不能覆盖现有的密钥标记。"
+                    crate::i18n::tr(
+                        "不能覆盖现有的密钥标记。",
+                        "An existing key marker cannot be overwritten."
+                    )
                 );
                 ensure!(
                     current == original.as_ref(),
-                    "同一设备的会话已在另一端更改，请检查设备配置。"
+                    crate::i18n::tr(
+                        "同一设备的会话已在另一端更改，请检查设备配置。",
+                        "A conversation from this device changed elsewhere. Check your device settings."
+                    )
                 );
                 pending.push((*path, *data));
             }
@@ -602,7 +703,10 @@ impl GitStore {
             self.head = Some(commit);
             return Ok(true);
         }
-        bail!("Git 同步重试次数用尽。")
+        bail!(crate::i18n::tr(
+            "Git 同步重试次数用尽。",
+            "Git sync retry limit reached."
+        ))
     }
 }
 
@@ -618,15 +722,24 @@ fn read_blob(
     let mut fields = header.split_ascii_whitespace();
     ensure!(
         fields.next() == Some(oid) && fields.next() == Some("blob"),
-        "本地 Git 对象头异常。"
+        crate::i18n::tr("本地 Git 对象头异常。", "Invalid local Git object header.")
     );
-    let size: usize = fields.next().context("对象大小缺失。")?.parse()?;
-    ensure!(size <= MAX_BLOB && header.ends_with('\n'), "Git 对象过大。");
+    let size: usize = fields
+        .next()
+        .context(crate::i18n::tr("对象大小缺失。", "Missing object size."))?
+        .parse()?;
+    ensure!(
+        size <= MAX_BLOB && header.ends_with('\n'),
+        crate::i18n::tr("Git 对象过大。", "The Git object is too large.")
+    );
     buf.resize(size, 0);
     output.read_exact(buf)?;
     let mut newline = [0];
     output.read_exact(&mut newline)?;
-    ensure!(newline == [b'\n'], "对象流缺少终止符。");
+    ensure!(
+        newline == [b'\n'],
+        crate::i18n::tr("对象流缺少终止符。", "Missing object stream terminator.")
+    );
     Ok(())
 }
 

@@ -1,4 +1,4 @@
-**English**  ·  [简体中文](README.zh-CN.md)  ·  [v0.5.1](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.5.1)
+**English**  ·  [简体中文](README.zh-CN.md)  ·  [v0.6.0](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)
 
 ![AI Chat Sync • Rust / CLI / MCP](docs/cover.svg)
 
@@ -6,7 +6,7 @@
 
 You worked out a fix with Cursor at the office. At home, you open Codex. **Ask what you decided, what’s still broken, and where to start.** AI Chat Sync finds the original messages across tools and makes them available to your assistant through MCP.
 
-**[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-x64-musl.tar.gz)  ·  [All downloads](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.5.1)**
+**[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [All downloads](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
 
 - **$0 to run locally.** Search offline without an account, API key, subscription or server. Your AI client and optional Git host have their own terms and limits.
 - **Unpack and run.** A native Rust executable, a local setup page and a CLI. No Python, Node.js or Rust installation needed.
@@ -17,11 +17,26 @@ You worked out a fix with Cursor at the office. At home, you open Codex. **Ask w
 
 | System | Download | Open after extraction |
 |---|---|---|
-| Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-x86.zip) | Double-click `ai-chat-sync.exe` |
-| macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-x64.tar.gz) | Double-click `会话仓库.command` |
-| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-x86-musl.tar.gz) | `./ai-chat-sync ui` |
+| Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x86.zip) | Double-click `ai-chat-sync.exe` |
+| macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-x64.tar.gz) | Double-click `ai-chat-sync-ui.command` |
+| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync ui` |
 
-Most Windows PCs use x64. The Universal download works on both Intel and Apple silicon Macs. The setup page and CLI help currently use Chinese. The commands below work with English and Chinese conversations.
+Most Windows PCs use x64. The Universal download works on both Intel and Apple silicon Macs. The setup page and CLI follow your system language. On Chinese systems they use Simplified Chinese. Other systems use English.
+
+### Switch languages
+
+Use the language menu in the top right of the setup page. Choose **System default**, **简体中文** or **English**. The choice also applies to the CLI on this device.
+
+| What you want | Command |
+|---|---|
+| Check your selection and the detected language | `ai-chat-sync language` |
+| Keep using English or Chinese | `ai-chat-sync language en` or `ai-chat-sync language zh` |
+| Follow the system again | `ai-chat-sync language auto` |
+| Change one command only | `ai-chat-sync --lang en repo --help` |
+
+In the extracted folder, use `.\ai-chat-sync.exe` on Windows or `./ai-chat-sync` on macOS and Linux. Refresh an open setup page after changing the preference in a terminal. Language settings stay on this device, separately for each archive. They never change chat text, project names or JSON keys. For installer help in English, use `.\setup.ps1 -Lang en -Help` or `sh ./setup.sh --lang en --help`.
+
+### Search your first archive
 
 **Just want to search?** Open a terminal in the extracted folder. For a new archive, run these commands if you have permission to index all local projects. To limit the scope, replace `--all-projects` with `--project your-project-name`. Skip `init` if you already have an archive.
 
@@ -57,16 +72,16 @@ Five read-only MCP tools cover status, projects, search, reading and handoff. By
 
 ## Move to another computer
 
-1. **On the first computer**, open `ui`. The setup page runs on `127.0.0.1`. Choose **新建私有仓库** (create a private repository) or **连接已有仓库** (connect an existing one). Check the address and scope, enable sync and run `sync`. Git and credentials for the private repository are required.
-2. **Choose a recovery method.** Set **恢复密码** (recovery password) to back up an encrypted copy of your key after the first sync. You can skip this and use `export-key` later. Store raw keys offline.
-3. **On the new computer**, authorize Git, then choose **从仓库恢复** (restore from repository) and enter the repository address and recovery password. The default is download only. Select **合并本机会话并启用双向同步** to merge authorized local chats and enable two-way sync. With an offline key, use `init --key-file` instead.
+1. **On the first computer**, open `ui`. The setup page runs on `127.0.0.1`. Choose **New private repository** or **Connect existing repository**. Check the address and scope, enable sync and run `sync`. Git and credentials for the private repository are required.
+2. **Choose a recovery method.** Set **Recovery password** to back up an encrypted copy of your key after the first sync. You can skip this and use `export-key` later. Store raw keys offline.
+3. **On the new computer**, authorize Git, then choose **Restore from repository** and enter the repository address and recovery password. The default is download only. Select **Merge local chats and enable two-way sync** to merge authorized local chats and enable two-way sync. With an offline key, use `init --key-file` instead.
 
 Matching copies appear once. Diverging conversations keep both versions. Chat history is searchable here and via MCP. Source files, uncommitted edits and the original clients’ sidebars stay where they are.
 
 <details>
 <summary>Preview the local setup page</summary>
 
-![Local setup page with the private repository wizard and a restore option](docs/setup.png)
+![Local setup page with the private repository wizard and a restore option](docs/setup-en.png)
 
 </details>
 
@@ -82,7 +97,7 @@ Put exports under `~/.ai-chat-sync/inbox/<source>/<project>/` and run `sync --lo
 
 ## Performance
 
-| Windows x64, v0.5.1 | Median of five runs |
+| Windows x64, v0.5.1 benchmark | Median of five runs |
 |---|---:|
 | First import, 1,000 chats | 1.02 s |
 | Rescan with no changes | 695 ms |
@@ -95,7 +110,7 @@ Intel Core i5-10400, 32 GiB RAM, 10 projects, 1,000 synthetic 2 KiB text files. 
 
 - **Keep your chat repository private and separate from this software repository.** The archive uses SQLite, zstd and AES-256-GCM. File sizes, counts and update times may still be visible. Only sync data you’re allowed to store with that provider.
 - The recovery password is optional for daily use. A new device needs the password for an existing encrypted backup or an offline key. Git access alone cannot unlock your history. On Unix, protect the local `vault.key` and use disk encryption.
-- Compare your download with [SHA-256 checksums](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-SHA256SUMS.txt). Windows packages have no publisher signature. Mac packages have no Apple Developer ID signature or notarization.
+- Compare your download with [SHA-256 checksums](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-SHA256SUMS.txt). Windows packages have no publisher signature. Mac packages have no Apple Developer ID signature or notarization.
 
 [Full guide in Chinese](docs/guide.zh-CN.md) · [Report an issue without private logs](https://github.com/jason-liu475/ai-chat-sync/issues) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
 

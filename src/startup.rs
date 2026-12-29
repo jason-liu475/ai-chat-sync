@@ -1,4 +1,5 @@
 //! Optional per-user login. Registration never includes tokens or invokes a shell.
+use crate::i18n::tr;
 use anyhow::{Context, Result, ensure};
 use sha2::{Digest, Sha256};
 use std::path::Path;
@@ -18,7 +19,10 @@ enum Action {
 fn plan<T: Eq>(old: Option<&[T]>, expected: &[T], enable: bool) -> Result<Action> {
     ensure!(
         old.is_none_or(|v| v == expected),
-        "已有同名登录项，内容与本程序不符，未修改。"
+        tr(
+            "已有同名登录项，内容与本程序不符，未修改。",
+            "Another startup item uses the same name. It was left unchanged."
+        )
     );
     Ok(match (old.is_some(), enable) {
         (false, true) => Action::Add,
@@ -28,8 +32,17 @@ fn plan<T: Eq>(old: Option<&[T]>, expected: &[T], enable: bool) -> Result<Action
 }
 
 fn normalized(p: &Path) -> Result<&str> {
-    let s = p.to_str().context("登录路径需可表示为 UTF-8")?;
-    ensure!(!s.chars().any(|c| c.is_control()), "路径不能包含控制字符。");
+    let s = p.to_str().context(tr(
+        "登录路径需可表示为 UTF-8",
+        "The startup path must be valid UTF-8.",
+    ))?;
+    ensure!(
+        !s.chars().any(|c| c.is_control()),
+        tr(
+            "路径不能包含控制字符。",
+            "Paths cannot contain control characters."
+        )
+    );
     Ok(s)
 }
 
@@ -55,14 +68,23 @@ pub fn configure(root: &Path, enable: bool) -> Result<String> {
                 target_os = "illumos",
                 target_os = "solaris"
             )),
-            "当前平台尚不支持登录自启，请运行 watch。"
+            tr(
+                "当前平台尚不支持登录自启，请运行 watch。",
+                "Automatic startup is unavailable on this platform. Run watch instead."
+            )
         );
         desktop(&key(root), exe, root, enable)?;
     }
     Ok(if enable {
-        "已配置当前用户自启，下次登录时启动同步。"
+        tr(
+            "已配置当前用户自启，下次登录时启动同步。",
+            "Sync will start the next time this user signs in.",
+        )
     } else {
-        "已移除当前用户的登录项。"
+        tr(
+            "已移除当前用户的登录项。",
+            "The startup item was removed for this user.",
+        )
     }
     .to_owned())
 }
@@ -72,12 +94,18 @@ fn windows_cmd(exe: &str, root: &str) -> Result<Vec<u16>> {
     // Explorer invokes the program directly, never cmd.exe or PowerShell.
     ensure!(
         !exe.contains('"') && !root.contains('"'),
-        "无效的 Windows 路径。"
+        tr("无效的 Windows 路径。", "Invalid Windows path.")
     );
     let trailing = root.len() - root.trim_end_matches('\\').len();
     let line = format!("\"{exe}\" --root \"{root}{}\" watch", "\\".repeat(trailing));
     let wide: Vec<u16> = line.encode_utf16().chain([0]).collect();
-    ensure!(wide.len() <= 260, "Windows 登录项过长，请缩短安装路径。");
+    ensure!(
+        wide.len() <= 260,
+        tr(
+            "Windows 登录项过长，请缩短安装路径。",
+            "The Windows startup command is too long. Use a shorter installation path."
+        )
+    );
     Ok(wide)
 }
 
@@ -143,7 +171,10 @@ fn install_file(
         Ok(meta) => {
             ensure!(
                 meta.is_file() && meta.len() <= 65536,
-                "已有登录项不是普通文件或过大，未修改。"
+                tr(
+                    "已有登录项不是普通文件或过大，未修改。",
+                    "The existing startup item is too large or is not a regular file. It was left unchanged."
+                )
             );
             Some(fs::read(path)?)
         }
@@ -152,7 +183,9 @@ fn install_file(
     };
     match plan(old.as_deref(), content.as_bytes(), enable)? {
         Action::Add => {
-            let parent = path.parent().context("登录目录不存在")?;
+            let parent = path
+                .parent()
+                .context(tr("登录目录不存在", "Startup directory not found."))?;
             fs::create_dir_all(parent)?;
             let mut staged = tempfile::NamedTempFile::new_in(parent)?;
             staged.write_all(content.as_bytes())?;
@@ -193,7 +226,13 @@ fn desktop_entry(exe: &str, root: &str) -> Result<String> {
         arg.push('"');
         arg
     }
-    ensure!(!exe.contains('='), "XDG 启动程序的路径不能包含等号。");
+    ensure!(
+        !exe.contains('='),
+        tr(
+            "XDG 启动程序的路径不能包含等号。",
+            "The XDG startup executable path cannot contain an equals sign."
+        )
+    );
     Ok(format!(
         "[Desktop Entry]\nType=Application\nName=AI Chat Sync\nExec={} --root {} watch\nTerminal=false\n",
         quote(exe),
@@ -204,7 +243,10 @@ fn desktop_entry(exe: &str, root: &str) -> Result<String> {
 #[cfg(all(not(windows), not(target_os = "macos")))]
 fn desktop(name: &str, exe: &str, root: &str, enable: bool) -> Result<()> {
     let path = dirs::config_dir()
-        .context("找不到用户配置目录")?
+        .context(tr(
+            "找不到用户配置目录",
+            "Cannot find the user configuration directory.",
+        ))?
         .join("autostart")
         .join(format!("{name}.desktop"));
     install_file(&path, &desktop_entry(exe, root)?, enable, |_| Ok(()))
@@ -236,7 +278,7 @@ fn plist(name: &str, exe: &str, root: &str) -> String {
 fn macos(name: &str, exe: &str, root: &str, enable: bool) -> Result<()> {
     use std::process::Command;
     let path = dirs::home_dir()
-        .context("找不到用户主目录")?
+        .context(tr("找不到用户主目录", "Cannot find the home directory."))?
         .join("Library/LaunchAgents")
         .join(format!("{name}.plist"));
     install_file(&path, &plist(name, exe, root), enable, |start| {
@@ -256,7 +298,7 @@ fn macos(name: &str, exe: &str, root: &str, enable: bool) -> Result<()> {
                         .output()?
                         .status
                         .success(),
-                    "无法停止 LaunchAgent。"
+                    tr("无法停止 LaunchAgent。", "Cannot stop the LaunchAgent.")
                 );
             }
         }
@@ -285,7 +327,10 @@ fn unit(exe: &str, root: &str) -> String {
 #[cfg(target_os = "linux")]
 fn linux(name: &str, exe: &str, root: &str, enable: bool) -> Result<()> {
     let filename = format!("{name}.service");
-    let config = dirs::config_dir().context("找不到用户配置目录")?;
+    let config = dirs::config_dir().context(tr(
+        "找不到用户配置目录",
+        "Cannot find the user configuration directory.",
+    ))?;
     let path = config.join("systemd/user").join(&filename);
     // Keep managing an existing login item after a change of desktop or init system.
     let xdg = config.join("autostart").join(format!("{name}.desktop"));
@@ -302,7 +347,10 @@ fn linux(name: &str, exe: &str, root: &str, enable: bool) -> Result<()> {
         }
         ensure!(
             cmd.arg(&filename).output()?.status.success(),
-            "无法管理 systemd 用户服务，请检查用户登录环境。"
+            tr(
+                "无法管理 systemd 用户服务，请检查用户登录环境。",
+                "Cannot manage the systemd user service. Check the current login session."
+            )
         );
         Ok(())
     })
@@ -330,8 +378,8 @@ mod tests {
 
     #[test]
     fn desktop_entry_escapes_both_layers_without_shell_interpolation() {
-        let entry = desktop_entry("/opt/my app/bin", "/tmp/图$\"%\\").unwrap();
-        assert!(entry.contains(r#"Exec="/opt/my app/bin" --root "/tmp/图\\$\\"%%\\\\" watch"#));
+        let entry = desktop_entry("/opt/my app/bin", "/tmp/photos$\"%\\").unwrap();
+        assert!(entry.contains(r#"Exec="/opt/my app/bin" --root "/tmp/photos\\$\\"%%\\\\" watch"#));
         assert!(desktop_entry("/invalid=exe", "/data").is_err());
     }
 

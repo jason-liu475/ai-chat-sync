@@ -39,6 +39,7 @@ pub trait Sink {
 }
 pub mod archive;
 pub mod config;
+pub mod i18n;
 pub mod imports;
 pub mod index;
 pub mod local;

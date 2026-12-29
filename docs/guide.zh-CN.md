@@ -1,10 +1,20 @@
-# AI Chat Sync 0.5.1 · 会话仓库、Rust CLI 与 MCP
+# AI Chat Sync 0.6.0 · 会话仓库、Rust CLI 与 MCP
 
 把各个 AI 客户端的本地会话按项目归档。可在终端搜索、分页阅读或生成交接摘录，也能通过标准输入输出接入 Codex 等 MCP 客户端。不同设备可以使用同一个专用私有 Git 仓库同步密文。运行预编译程序无需 Python、Node 或 Rust，离线模式也不需要 Git。远端同步需要 Git 和托管平台凭据。
 
+## 语言设置
+
+首次启动默认跟随系统语言。Windows 读取用户界面语言，macOS 优先读取系统首选语言，Linux 依次检查 LC_ALL、LC_MESSAGES、LANGUAGE 和 LANG。中文环境使用简体中文，其他语言回退到英文。系统语言有变动时，重新启动应用以重新识别。
+
+在设置页右上角选“简体中文”“English”或“跟随系统”，也可在命令行运行 `ai-chat-sync language zh`、`ai-chat-sync language en`、`ai-chat-sync language auto`。运行 `ai-chat-sync language` 可以看到当前选择 `mode`、生效语言 `effective` 和检测结果 `system`。
+
+`--lang` 只对本次执行生效，例如 `ai-chat-sync --lang en ui`。不带临时覆盖时，在命令行修改语言后刷新设置页即可。MCP 客户端需要重启对应的服务进程才能更新工具说明。
+
+语言偏好保存在资料库旁边的独立文件中，默认是 `~/.ai-chat-sync.language`。使用 `--root` 指定资料库时，文件名为资料库目录名加 `.language`，不放入同步仓库。首次初始化前也能选择语言。
+
 ## 打开会话仓库
 
-Windows 双击 `ai-chat-sync.exe` 或 `会话仓库.cmd`，Mac 双击 `会话仓库.command`，Linux 运行 `sh ./会话仓库.sh`。也可以用 `ai-chat-sync ui`。首次安装时，可给 Windows 安装命令追加 `-ConfigureGit`，给 Unix 安装命令追加 `--configure-git`。已安装的默认资料库可在 Windows 使用以下命令。
+Windows 双击 `ai-chat-sync.exe` 或 `ai-chat-sync-ui.cmd`，Mac 双击 `ai-chat-sync-ui.command`，Linux 运行 `sh ./ai-chat-sync-ui.sh`。也可以用 `ai-chat-sync ui`。首次安装时，可给 Windows 安装命令追加 `-ConfigureGit`，给 Unix 安装命令追加 `--configure-git`。已安装的默认资料库可在 Windows 使用以下命令。
 
 ```powershell
 $cli = Join-Path $env:LOCALAPPDATA 'AIChatSync\bin\ai-chat-sync.exe'
@@ -18,7 +28,7 @@ $cli = Join-Path $env:LOCALAPPDATA 'AIChatSync\bin\ai-chat-sync.exe'
 4. 核对授权项目范围，勾选确认后按“验证并启用同步”。程序只读检查私有权限、Git 内容与已有密钥标记。检查成功后启用 `remote`。下一次运行 `sync` 或 MCP、watch 定时同步时，才会发送授权范围内的加密历史及新增会话。已启用的地址不会被向导覆盖。
 5. **恢复密码可选**。归档、搜索和同步均可直接使用。如果打开了密码设置，留空后点击“暂不设置，继续使用”即可。跳过会清空输入，不会创建或更改仓库中的密钥备份。换机前可在原设备补设密码，也可导出离线密钥。
 
-本机页面使用临时 127.0.0.1 地址，未打开设置时不会有网页服务。点击“退出设置”可停止服务，闲置 15 分钟也会自动退出。无图形界面时可用下列命令，或使用 `ui --no-open` 打印本机临时地址。请勿转发临时页面链接。自定义资料库需在命令中加上 `--root 资料库完整路径`。
+本机页面使用临时 127.0.0.1 地址，未打开设置时不会有网页服务。点击“退出设置”可停止服务，闲置 15 分钟也会自动退出。无图形界面时可用下列命令，或使用 `ui --no-open` 打印本机临时地址。请勿转发临时页面链接。自定义资料库需在命令中加上 `--root <archive-path>`。
 
 ```text
 ai-chat-sync repo account --provider gitee
@@ -71,14 +81,14 @@ ai-chat-sync repo enable https://gitee.com/your-name/ai-chat-history.git --confi
 将对应 tar.gz 解压到新的空目录。以下使用 Mac 通用包名，Linux 换成对应文件名。普通用户即可安装。
 
 ```sh
-mkdir ai-chat-sync-0.5.1
-tar -xzf ai-chat-sync-0.5.1-macos-universal.tar.gz -C ai-chat-sync-0.5.1
-cd ai-chat-sync-0.5.1
+mkdir ai-chat-sync-0.6.0
+tar -xzf ai-chat-sync-0.6.0-macos-universal.tar.gz -C ai-chat-sync-0.6.0
+cd ai-chat-sync-0.6.0
 ./ai-chat-sync doctor
 sh ./setup.sh --all-projects --client codex
 ```
 
-只装程序可改用 `sh ./setup.sh --install-only`。不注册客户端时省略 `--client codex`。可用 `--preview-only` 仅初始化，或用 `--project '相册' --project '图片库'` 指定项目。已初始化的设备在新版解压目录内执行 `sh ./setup.sh` 即可升级。两个系统的安装脚本都只执行本机扫描。启动 MCP、启用后台同步或主动执行 `sync` 后，已配置的远端才会参与。
+只装程序可改用 `sh ./setup.sh --install-only`。不注册客户端时省略 `--client codex`。可用 `--preview-only` 仅初始化，或用 `--project 'photos' --project 'pictures'` 指定项目。已初始化的设备在新版解压目录内执行 `sh ./setup.sh` 即可升级。两个系统的安装脚本都只执行本机扫描。启动 MCP、启用后台同步或主动执行 `sync` 后，已配置的远端才会参与。
 
 默认程序为 `~/.local/bin/ai-chat-sync`，资料在 `~/.ai-chat-sync`。安装脚本不修改终端配置。可直接通过完整路径调用，也可在当前终端运行 `export PATH="$HOME/.local/bin:$PATH"`。资料目录须支持 Unix 私有权限。Windows 挂载盘或共享文件系统不支持这些权限时，请把 WSL 资料库放到 Linux 主目录。**Unix 的 vault.key 为原始密钥**，资料目录权限为 0700，密钥为 0600，请配合磁盘加密使用。
 
@@ -95,9 +105,9 @@ ai-chat-sync pull
 ai-chat-sync sync
 ai-chat-sync status
 ai-chat-sync projects
-ai-chat-sync search "缓存" --project "相册" --offset 0 --limit 5
+ai-chat-sync search "缓存" --project "photos" --offset 0 --limit 5
 ai-chat-sync read "搜索结果的完整ID" --offset 0 --char-offset 0 --limit 20
-ai-chat-sync handoff "相册" --query "缓存" --limit 3
+ai-chat-sync handoff "photos" --query "缓存" --limit 3
 ai-chat-sync --compact status
 ai-chat-sync mcp-config
 ```
@@ -142,7 +152,7 @@ macOS 自启使用当前用户的 LaunchAgent。Linux 优先使用用户级 syst
 
 **新电脑**需要 Git 及能访问仓库的本机凭据。浏览器中登录了 Gitee 并不保证 Git 能使用该账号。可使用 Git 凭据管理器中的 HTTPS API 凭据，或在启动进程的环境中配置 GITEE_TOKEN、GITHUB_TOKEN 或 GITLAB_TOKEN。页面不接收 Git 令牌。
 
-1. 解压同版本安装包，直接打开会话仓库页面。Windows 双击 `会话仓库.cmd`，Mac 双击 `会话仓库.command`，Linux 运行 `sh ./会话仓库.sh`。也可从终端执行 `ai-chat-sync ui`。在首次恢复之前无需生成新密钥。
+1. 解压同版本安装包，直接打开会话仓库页面。Windows 双击 `ai-chat-sync-ui.cmd`，Mac 双击 `ai-chat-sync-ui.command`，Linux 运行 `sh ./ai-chat-sync-ui.sh`。也可从终端执行 `ai-chat-sync ui`。在首次恢复之前无需生成新密钥。
 2. 点击“从仓库恢复”。Gitee 用户可用“用 Gitee 账号填入默认地址”，核实仓库地址。其他平台或自定义名称直接粘贴 Git 地址。输入恢复密码。
 3. 默认“仅恢复到本机”只下载，不上传。完成后仓库处于待启用状态，可以立即查阅历史。要上传本机数据，核对授权范围后启用同步。
 4. 勾选“合并本机会话并启用双向同步”则会恢复历史、扫描已授权项目并立即进行一次双向同步。原有本机库的范围与来源沿用，空白设备默认全部授权项目。已有不同密钥的本地历史时必须选择合并，未发布且仍获授权的旧归档会在本机重新加密，原目录保存在同级的 `.before-restore-*` 备份目录中。请妥善保管，确认恢复前不要删除。已经绑定远端或已配置好同步的设备请直接使用现有资料库。
@@ -228,7 +238,7 @@ sh ./setup.sh --all-projects --client codex --remote 'https://gitee.com/your-nam
 ## 数据来源和边界
 
 - 自动识别本机默认目录中 Codex JSONL、分段及压缩归档，Claude Code 顶层 JSONL、Gemini CLI JSON/JSONL、Cursor agent-transcripts 及兼容的 IDE 和 CLI SQLite、OpenCode SQLite。仅导入能识别的用户与助手正文。工具输出、子代理、隐藏消息和附件不属于归档目标。未识别的客户端版本、加密格式、非默认用户目录可能需要手动导出。
-- ChatGPT、Claude.ai、DeepSeek 的受支持导出 ZIP/JSON，Gemini Takeout 的 MyActivity.json 或 HTML，以及豆包等软件手工保存的 UTF-8 TXT/Markdown/通用 JSON，可放入 `inbox/来源/项目名/`。例如 `inbox/doubao/photos/选图.txt`。程序不会自行登录手机或网页，也不采集 Cookie。程序不删除原导出文件，请妥善保管这些明文。
+- ChatGPT、Claude.ai、DeepSeek 的受支持导出 ZIP/JSON，Gemini Takeout 的 MyActivity.json 或 HTML，以及豆包等软件手工保存的 UTF-8 TXT/Markdown/通用 JSON，可放入 `inbox/<source>/<project>/`。例如 `inbox/doubao/photos/photo-selection.txt`。程序不会自行登录手机或网页，也不采集 Cookie。程序不删除原导出文件，请妥善保管这些明文。
 - 项目默认使用工作目录的末级名称。相同名称可能合并，部分客户端提供的名称为编码后的路径或 ID。可通过 `aliases` 按最长路径前缀映射到统一项目名。例子为 `{"D:/code/album":"photos","/Users/me/album":"photos"}`。修改配置时保留主配置的其他字段。默认全项目 `["*"]` 包含“未归类”，可将其放入 exclude。不同权限的公司和个人资料建议使用独立数据目录、密钥和仓库。项目名筛选不能替代访问控制。
 - 本机使用 SQLite、zstd 和 AES-256-GCM。加密的候选过滤器用于跳过不可能命中的会话，再核对正文。正文和标题不以明文建立索引。远端仅写密钥验证标记和加密数据块。文件数量、更新时间、大小等元数据仍可能可见。常见凭据格式会被遮盖，无法保证识别所有机密。读取 MCP 返回的原文将使其进入调用客户端的上下文。只接入获准处理相关数据的客户端。
 - 支持历史检索和交接，不迁移运行中的代理、代码或未提交改动。没有外部摘要服务。单会话 JSON 上限 128 MiB，密文上限 64 MiB。大型导出请拆分，异常记录数见 status。

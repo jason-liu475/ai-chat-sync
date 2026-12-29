@@ -28,7 +28,7 @@ fn fixture(home: &Path, id: &str, p: &str, answer: &str) -> Result<()> {
 fn encrypted_incremental_and_scope() -> Result<()> {
     let t = tempfile::tempdir()?;
     let home = t.path();
-    let root = home.join("带 空格");
+    let root = home.join("archive with spaces");
     setup(&root)?;
     fixture(home, "a", "albums", "缩略图需要测试")?;
     fixture(home, "b", "other", "不能跨项目读取")?;

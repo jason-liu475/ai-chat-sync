@@ -20,7 +20,12 @@ use std::{
 use zeroize::Zeroizing;
 
 static BUSY: Mutex<()> = Mutex::new(());
-const BUSY_MSG: &str = "正在同步或恢复，请稍后重试。";
+fn busy_message() -> &'static str {
+    crate::i18n::tr(
+        "正在同步或恢复，请稍后重试。",
+        "Sync or recovery is in progress. Try again shortly.",
+    )
+}
 const KEY: &str = "password_backup_url";
 
 pub(crate) fn known(root: &Path, cfg: &Config) -> bool {
@@ -49,7 +54,7 @@ fn lock(root: &Path) -> Result<fs::File> {
         .read(true)
         .write(true)
         .open(root.join("worker.lock"))?;
-    lock.try_lock().context(BUSY_MSG)?;
+    lock.try_lock().context(busy_message())?;
     Ok(lock)
 }
 
@@ -62,32 +67,68 @@ pub(crate) fn request(root: &Path, action: &str, mut args: Value) -> Result<Valu
         Value::String(s) => Zeroizing::new(s),
         _ => Zeroizing::new(String::new()),
     };
-    let _guard = BUSY.try_lock().map_err(|_| anyhow::anyhow!(BUSY_MSG))?;
-    let remote =
-        transport::validate_remote(args["remote"].as_str().context("需要仓库地址。")?.trim())?;
+    let _guard = BUSY
+        .try_lock()
+        .map_err(|_| anyhow::anyhow!(busy_message()))?;
+    let remote = transport::validate_remote(
+        args["remote"]
+            .as_str()
+            .context(crate::i18n::tr(
+                "需要仓库地址。",
+                "Enter a repository address.",
+            ))?
+            .trim(),
+    )?;
     if action != "recovery-info" {
-        ensure!(args["confirm"] == true, "请确认密码恢复操作。");
+        ensure!(
+            args["confirm"] == true,
+            crate::i18n::tr(
+                "请确认密码恢复操作。",
+                "Confirm the password recovery operation."
+            )
+        );
         envelope::validate(&password)?;
     }
     if action == "restore" {
-        let merge = args["merge"].as_bool().context("请确认是否合并。")?;
+        let merge = args["merge"].as_bool().context(crate::i18n::tr(
+            "请确认是否合并。",
+            "Choose whether to merge local conversations.",
+        ))?;
         return restore(
             root,
             &remote,
             &password,
             merge,
-            &dirs::home_dir().context("找不到用户目录。")?,
+            &dirs::home_dir().context(crate::i18n::tr(
+                "找不到用户目录。",
+                "Could not locate your home directory.",
+            ))?,
         );
     }
-    ensure!(root.join("config.json").is_file(), "请先配置私有仓库。");
+    ensure!(
+        root.join("config.json").is_file(),
+        crate::i18n::tr(
+            "请先配置私有仓库。",
+            "Configure a private repository first."
+        )
+    );
     let _lock = lock(root)?;
     let cfg = Config::load(root)?;
-    ensure!(cfg.remote == remote, "与本机同步仓库不一致，请刷新后核对。");
+    ensure!(
+        cfg.remote == remote,
+        crate::i18n::tr(
+            "与本机同步仓库不一致，请刷新后核对。",
+            "This address does not match your sync repository. Refresh and check the address."
+        )
+    );
     let mut git = GitStore::new(&root.join("mirror.git"), &remote)?;
     git.pull()?;
     ensure!(
         git.snapshot().contains_key("vault.bin"),
-        "仓库中还没有会话归档，请先完成一次同步。"
+        crate::i18n::tr(
+            "仓库中还没有会话归档，请先完成一次同步。",
+            "No archived conversations were found. Complete a sync first."
+        )
     );
     let marker = git.read("vault.bin")?;
     let key = Vault::key(root)?;
@@ -104,7 +145,10 @@ pub(crate) fn request(root: &Path, action: &str, mut args: Value) -> Result<Valu
         )?;
         return Ok(json!({"enabled":file.is_some()}));
     }
-    ensure!(action == "set-recovery", "不支持的操作");
+    ensure!(
+        action == "set-recovery",
+        crate::i18n::tr("不支持的操作", "Unsupported action.")
+    );
     let file = envelope::seal(&password, &key, &marker)?;
     git.create_recovery(&file)?;
     // create_recovery fetched the pushed bytes and verified byte equality.
@@ -121,18 +165,30 @@ fn no_link(path: &Path) -> Result<()> {
         use std::os::windows::fs::MetadataExt;
         ensure!(
             meta.file_attributes() & 0x400 == 0,
-            "恢复目录不能包含重解析点。"
+            crate::i18n::tr(
+                "恢复目录不能包含重解析点。",
+                "The recovery directory cannot contain reparse points."
+            )
         );
     }
     ensure!(
         meta.is_dir() || meta.is_file(),
-        "恢复目录不能包含链接或特殊文件。"
+        crate::i18n::tr(
+            "恢复目录不能包含链接或特殊文件。",
+            "The recovery directory cannot contain links or special files."
+        )
     );
     Ok(())
 }
 
 fn copy_inbox(from: &Path, to: &Path, depth: usize) -> Result<()> {
-    ensure!(depth < 32, "原收件箱目录层级过深。");
+    ensure!(
+        depth < 32,
+        crate::i18n::tr(
+            "原收件箱目录层级过深。",
+            "The original inbox contains too many nested directories."
+        )
+    );
     no_link(from)?;
     for file in from.read_dir()? {
         let file = file?;
@@ -153,36 +209,54 @@ fn install(root: &Path, next: &Path, existing: bool) -> Result<Option<PathBuf>> 
     if !existing {
         if root.try_exists()? {
             no_link(root)?;
-            fs::remove_dir(root).context("目标目录不为空，已停止恢复。")?;
+            fs::remove_dir(root).context(crate::i18n::tr(
+                "目标目录不为空，已停止恢复。",
+                "Recovery stopped because the destination directory is not empty.",
+            ))?;
         }
-        fs::rename(next, root).context("无法安装已验证的资料库。")?;
+        fs::rename(next, root).context(crate::i18n::tr(
+            "无法安装已验证的资料库。",
+            "Could not install the verified archive.",
+        ))?;
         return Ok(None);
     }
     // Never place the original library under an auto-deleted temporary path.
     let leaf = root
         .file_name()
-        .context("无法选择备份目录")?
+        .context(crate::i18n::tr(
+            "无法选择备份目录",
+            "Could not select a backup directory.",
+        ))?
         .to_string_lossy();
     let backup = root.with_file_name(format!(
         "{leaf}.before-restore-{}",
         hex::encode(random::<8>()?)
     ));
-    ensure!(!backup.try_exists()?, "备份目录已存在。");
-    fs::rename(root, &backup).context("原资料库正被占用，请关闭使用它的客户端后重试。")?;
+    ensure!(
+        !backup.try_exists()?,
+        crate::i18n::tr("备份目录已存在。", "The backup directory already exists.")
+    );
+    fs::rename(root, &backup).context(crate::i18n::tr(
+        "原资料库正被占用，请关闭使用它的客户端后重试。",
+        "The original archive is busy. Close the clients using it and try again.",
+    ))?;
     if let Err(e) = fs::rename(next, root) {
         fs::rename(&backup, root).with_context(|| {
-            format!(
-                "原资料库已安全保存在 {}，请关闭客户端后还原目录。",
-                backup.display()
-            )
+            if crate::i18n::is_zh() {format!("原资料库已安全保存在 {}，请关闭客户端后还原目录。", backup.display())} else {format!("Your original archive is safe in {}. Close the client before restoring that directory.", backup.display())}
         })?;
-        return Err(e).context("未能切换资料库，原目录已恢复。");
+        return Err(e).context(crate::i18n::tr(
+            "未能切换资料库，原目录已恢复。",
+            "Could not switch archives. The original directory was restored.",
+        ));
     }
     Ok(Some(backup))
 }
 
 fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) -> Result<Value> {
-    let parent = root.parent().context("恢复目录无效")?;
+    let parent = root.parent().context(crate::i18n::tr(
+        "恢复目录无效",
+        "Invalid recovery directory.",
+    ))?;
     fs::create_dir_all(parent)?;
     if root.try_exists()? {
         no_link(root)?;
@@ -194,15 +268,24 @@ fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) 
         let cfg = Config::load(root)?;
         ensure!(
             cfg.remote.is_empty(),
-            "本机已有同步仓库。请使用独立资料库恢复。"
+            crate::i18n::tr(
+                "本机已有同步仓库。请使用独立资料库恢复。",
+                "A sync repository is already configured. Restore to a separate archive."
+            )
         );
         ensure!(
             cfg.pending_remote.is_empty() || cfg.pending_remote == remote,
-            "请先核对待启用仓库的地址。"
+            crate::i18n::tr(
+                "请先核对待启用仓库的地址。",
+                "Verify the pending repository address first."
+            )
         );
         ensure!(
             !root.join("mirror.git").try_exists()?,
-            "此资料库已绑定归档，请直接启用同步或选择新目录。"
+            crate::i18n::tr(
+                "此资料库已绑定归档，请直接启用同步或选择新目录。",
+                "This archive is already linked. Enable sync directly or choose a new directory."
+            )
         );
         if !merge && root.join("history.db").is_file() {
             let db = rusqlite::Connection::open_with_flags(
@@ -211,14 +294,20 @@ fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) 
             )?;
             ensure!(
                 !db.prepare("SELECT 1 FROM docs LIMIT 1")?.exists([])?,
-                "本机已有会话，请勾选合并，或在一个空资料库中仅恢复。"
+                crate::i18n::tr(
+                    "本机已有会话，请勾选合并，或在一个空资料库中仅恢复。",
+                    "This device already has conversations. Choose merge or download into an empty archive."
+                )
             );
         }
         Some(fs::read(root.join("config.json"))?)
     } else {
         ensure!(
             !root.try_exists()? || root.read_dir()?.next().is_none(),
-            "该目录有其他文件，请先使用独立的空资料库。"
+            crate::i18n::tr(
+                "该目录有其他文件，请先使用独立的空资料库。",
+                "This directory contains other files. Use a separate, empty directory."
+            )
         );
         None
     };
@@ -228,9 +317,10 @@ fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) 
     let scratch = temp.path().join("mirror.git");
     let mut git = GitStore::new(&scratch, remote)?;
     git.pull()?;
-    let file = git
-        .read_recovery()?
-        .context("未找到密钥备份。请先在原设备设置恢复密码。")?;
+    let file = git.read_recovery()?.context(crate::i18n::tr(
+        "未找到密钥备份。请先在原设备设置恢复密码。",
+        "No key backup was found. Set a recovery password on the original device first.",
+    ))?;
     let key = envelope::open(password, &file, &git.read("vault.bin")?)?;
     let next = temp.path().join("new");
     let mut cfg = if existed {
@@ -278,7 +368,10 @@ fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) 
     if let Some(raw) = original {
         ensure!(
             fs::read(root.join("config.json"))? == raw,
-            "原配置已更改，恢复已停止。"
+            crate::i18n::tr(
+                "原配置已更改，恢复已停止。",
+                "The original configuration changed. Recovery stopped."
+            )
         );
     }
     // Windows refuses to rename a directory while a child handle (including

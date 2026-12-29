@@ -21,13 +21,13 @@ MACH = {"x64": 0x01000007, "arm64": 0x0100000C}
 
 def repository_launcher(label):
     if label.startswith("windows-"):
-        return "会话仓库.cmd", (
+        return "ai-chat-sync-ui.cmd", (
             b"@echo off\r\nsetlocal DisableDelayedExpansion\r\n"
             b'set "exe=%~dp0ai-chat-sync.exe"\r\n'
             b'if not exist "%exe%" set "exe=%LOCALAPPDATA%\\AIChatSync\\bin\\ai-chat-sync.exe"\r\n'
             b'"%exe%" ui\r\nif errorlevel 1 (pause & exit /b 1)\r\n'
         )
-    name = "会话仓库.command" if label.startswith("macos-") else "会话仓库.sh"
+    name = "ai-chat-sync-ui.command" if label.startswith("macos-") else "ai-chat-sync-ui.sh"
     return name, b'''#!/bin/sh
 set -eu
 unset CDPATH
@@ -127,8 +127,9 @@ def package(target, binary, out, arm64=None):
         "SHA256.txt": (hashlib.sha256(data).hexdigest() + "\n").encode("ascii"),
     }
     for name in ("README.md", "README.zh-CN.md", "THIRD-PARTY-NOTICES.txt",
-                 "docs/cover.svg", "docs/setup.png", "docs/guide.zh-CN.md", "tools/benchmark.ps1"):
+                 "docs/cover.svg", "docs/setup.png", "docs/setup-en.png", "docs/guide.zh-CN.md", "tools/benchmark.ps1"):
         files[name] = (ROOT / name).read_bytes()
+    check(all(name.isascii() for name in files), "package paths must use ASCII characters")
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"{NAME}-{VERSION}-{label}{'.zip' if win else '.tar.gz'}"
     if win:

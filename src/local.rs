@@ -1,4 +1,5 @@
 //! Read only known transcript layouts. Never follow paths supplied inside a transcript.
+use crate::i18n::tr;
 use crate::{Message, Session, Sink};
 use anyhow::{Context, Result, ensure};
 use chrono::{DateTime, Utc};
@@ -166,7 +167,7 @@ pub fn source_present(home: &Path, source: &str) -> bool {
 struct WriteError;
 impl std::fmt::Display for WriteError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("cannot persist local chat")
+        f.write_str(tr("无法保存本机会话", "cannot persist local chat"))
     }
 }
 

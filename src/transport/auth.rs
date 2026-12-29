@@ -42,9 +42,10 @@ pub(super) fn segment(s: &str) -> bool {
 impl<'a> Endpoint<'a> {
     pub fn parse(remote: &'a str) -> Result<Self> {
         let bad = || {
-            anyhow!(
-                "请使用 Gitee、GitHub 或 GitLab.com 的 HTTPS 或 git@ SSH 仓库地址，禁止在地址中包含凭据。"
-            )
+            anyhow!(crate::i18n::tr(
+                "请使用 Gitee、GitHub 或 GitLab.com 的 HTTPS 或 git@ SSH 仓库地址，禁止在地址中包含凭据。",
+                "Use an HTTPS or git@ SSH repository URL for Gitee, GitHub or GitLab.com. Do not include credentials."
+            ))
         };
         let (host, path, ssh) = if let Some(url) = remote.strip_prefix("https://") {
             let (host, path) = url.split_once('/').ok_or_else(bad)?;
@@ -79,11 +80,24 @@ impl<'a> Endpoint<'a> {
     pub(super) fn private_branch(&self, status: u16, data: &[u8]) -> Result<String> {
         ensure!(
             status == 200,
-            "无法确认 {} 私有仓库权限（HTTP {status}），请检查令牌及地址。",
-            self.host
+            if crate::i18n::is_zh() {
+                format!(
+                    "无法确认 {} 私有仓库权限（HTTP {status}），请检查令牌及地址。",
+                    self.host
+                )
+            } else {
+                format!(
+                    "Could not verify private repository access on {} (HTTP {status}). Check the token and address.",
+                    self.host
+                )
+            }
         );
-        let meta: Value =
-            serde_json::from_slice(data).map_err(|_| anyhow!("无法解析仓库权限信息。"))?;
+        let meta: Value = serde_json::from_slice(data).map_err(|_| {
+            anyhow!(crate::i18n::tr(
+                "无法解析仓库权限信息。",
+                "Could not parse repository permissions."
+            ))
+        })?;
         let (key, private) = if self.host == "gitlab.com" {
             ("path_with_namespace", meta["visibility"] == "private")
         } else {
@@ -103,7 +117,10 @@ impl<'a> Endpoint<'a> {
                 && meta[key]
                     .as_str()
                     .is_some_and(|x| x.eq_ignore_ascii_case(self.slug)),
-            "仓库标识不匹配或未确认私有，已停止同步。"
+            crate::i18n::tr(
+                "仓库标识不匹配或未确认私有，已停止同步。",
+                "Sync stopped. The repository ID did not match or private visibility could not be verified."
+            )
         );
         // Never navigate to, or send credentials to, a returned URL. A response
         // advertising a different origin or path must not be accepted either.
@@ -120,7 +137,13 @@ impl<'a> Endpoint<'a> {
                     .as_str()
                     .and_then(|s| Endpoint::parse(s).ok())
                     .is_some_and(|e| e.host == self.host && e.slug.eq_ignore_ascii_case(self.slug));
-                ensure!(same, "平台返回的仓库地址与预期不符。");
+                ensure!(
+                    same,
+                    crate::i18n::tr(
+                        "平台返回的仓库地址与预期不符。",
+                        "The provider returned an unexpected repository address."
+                    )
+                );
             }
         }
         let default = if self.host == "gitee.com" {
@@ -189,7 +212,12 @@ impl<'a> Api<'a> {
             });
         let mut token = Zeroizing::new(env::var(format!("{provider}_TOKEN")).unwrap_or_default());
         if token.is_empty() {
-            let home = dirs::home_dir().ok_or_else(|| anyhow!("找不到 Git 用户目录。"))?;
+            let home = dirs::home_dir().ok_or_else(|| {
+                anyhow!(crate::i18n::tr(
+                    "找不到 Git 用户目录。",
+                    "Could not locate the Git user home directory."
+                ))
+            })?;
             let mut cmd = super::base_cmd(&home);
             // Only the credential lookup sees global/system Git settings. Never
             // inherit configuration from the project where an MCP client ran.
@@ -220,7 +248,11 @@ impl<'a> Api<'a> {
                 && token.bytes().all(|c| c.is_ascii_graphic())
                 && !user.contains(':')
                 && !user.chars().any(char::is_control),
-            "请配置 {provider}_TOKEN 或 {host} 的 Git 凭据。"
+            if crate::i18n::is_zh() {
+                format!("请配置 {provider}_TOKEN 或 {host} 的 Git 凭据。")
+            } else {
+                format!("Set {provider}_TOKEN or configure Git credentials for {host}.")
+            }
         );
         let cfg = ureq::Agent::config_builder()
             .tls_config(tls_config())
@@ -234,10 +266,12 @@ impl<'a> Api<'a> {
         } else {
             host
         }) {
-            cfg.proxy(Some(
-                ureq::Proxy::new(&proxy)
-                    .map_err(|_| anyhow!("系统代理异常，请设置 HTTPS_PROXY。"))?,
-            ))
+            cfg.proxy(Some(ureq::Proxy::new(&proxy).map_err(|_| {
+                anyhow!(crate::i18n::tr(
+                    "系统代理异常，请设置 HTTPS_PROXY。",
+                    "Invalid system proxy. Set HTTPS_PROXY."
+                ))
+            })?))
         } else {
             cfg
         };
@@ -254,7 +288,10 @@ impl<'a> Api<'a> {
     pub(super) fn request(&self, path: &str, post: Option<&Value>) -> Result<(u16, Vec<u8>)> {
         use ureq::http::{HeaderValue, Request};
         let (base, key, value) = api_target(self.host, &self.token);
-        let mut auth = HeaderValue::from_str(&value).context("认证信息格式无效")?;
+        let mut auth = HeaderValue::from_str(&value).context(crate::i18n::tr(
+            "认证信息格式无效",
+            "Invalid credentials format.",
+        ))?;
         auth.set_sensitive(true);
         let req = Request::builder()
             .uri(format!("{base}{path}"))
@@ -270,7 +307,16 @@ impl<'a> Api<'a> {
             ),
             None => self.agent.run(req.method("GET").body(())?),
         }
-        .map_err(|_| anyhow!("无法访问 {} API，请检查网络和代理配置。", self.host))?;
+        .map_err(|_| {
+            anyhow!(if crate::i18n::is_zh() {
+                format!("无法访问 {} API，请检查网络和代理配置。", self.host)
+            } else {
+                format!(
+                    "Could not reach the {} API. Check the network and proxy settings.",
+                    self.host
+                )
+            })
+        })?;
         let code = response.status().as_u16();
         if !matches!(code, 200 | 201) {
             return Ok((code, Vec::new()));
@@ -280,7 +326,12 @@ impl<'a> Api<'a> {
             .with_config()
             .limit(1024 * 1024)
             .read_to_vec()
-            .map_err(|_| anyhow!("无法读取仓库权限信息。"))?;
+            .map_err(|_| {
+                anyhow!(crate::i18n::tr(
+                    "无法读取仓库权限信息。",
+                    "Could not read repository permissions."
+                ))
+            })?;
         Ok((code, data))
     }
 }

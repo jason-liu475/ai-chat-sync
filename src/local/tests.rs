@@ -95,8 +95,8 @@ fn xdg_paths_are_scoped_to_home_and_do_not_interpret_globs() {
     let home = dir.path();
     let layout = |p: &Path| xdg_layout(home, p, ".config/", "Cursor/test");
     assert_eq!(
-        layout(&home.join("自定义/XDG Config")).as_deref(),
-        Some("自定义/XDG Config/Cursor/test")
+        layout(&home.join("custom/XDG Config")).as_deref(),
+        Some("custom/XDG Config/Cursor/test")
     );
     for path in [
         home.join("../escape"),

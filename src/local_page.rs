@@ -33,9 +33,12 @@ struct Site {
 impl Site {
     fn new(listener: &TcpListener) -> Result<Self> {
         let mut key = [0u8; 32];
-        SystemRandom::new()
-            .fill(&mut key)
-            .map_err(|_| anyhow::anyhow!("无法生成本机设置页地址"))?;
+        SystemRandom::new().fill(&mut key).map_err(|_| {
+            anyhow::anyhow!(crate::i18n::tr(
+                "无法生成本机设置页地址",
+                "Could not generate the settings page address."
+            ))
+        })?;
         let host = listener.local_addr()?.to_string();
         Ok(Self {
             origin: format!("http://{host}"),
@@ -199,7 +202,11 @@ impl Server<'_> {
                     &stream,
                     status,
                     "application/json",
-                    br#"{"ok":false,"error":"Invalid request"}"#,
+                    crate::i18n::tr(
+                        r#"{"ok":false,"error":"请求无效"}"#,
+                        r#"{"ok":false,"error":"Invalid request"}"#,
+                    )
+                    .as_bytes(),
                 );
             }
         };
@@ -311,7 +318,10 @@ pub fn serve<F>(html: &str, open: bool, handler: F) -> Result<()>
 where
     F: Fn(&str, Value) -> Result<Value> + Send + Sync + 'static,
 {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).context("无法打开本机设置页端口")?;
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).context(crate::i18n::tr(
+        "无法打开本机设置页端口",
+        "Could not open a port for the local settings page.",
+    ))?;
     let site = Site::new(&listener)?;
     let url = format!("{}{}", site.origin, site.path);
     if open && let Ok(mut child) = open_browser(&url) {

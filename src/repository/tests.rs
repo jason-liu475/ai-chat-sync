@@ -48,6 +48,23 @@ fn init(root: &Path) -> Result<()> {
 }
 
 #[test]
+fn language_requests_accept_only_the_mode_field() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path().join("archive");
+    for input in [
+        json!({}),
+        json!({"mode":"fr"}),
+        json!({"mode":1}),
+        json!({"mode":"en","password":"discard-me"}),
+        json!({"mode":"zh","action":"init"}),
+    ] {
+        assert!(request(&root, "language", input).is_err());
+    }
+    assert_eq!(temp.path().read_dir()?.count(), 0);
+    Ok(())
+}
+
+#[test]
 fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let root = temp.path().join("db");
@@ -67,7 +84,11 @@ fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
         "https://gitee.com/user/ai-chat-history"
     );
     assert!(!result.to_string().contains("secret-project"));
-    assert_eq!(request(&root, "status", json!({}))?, result);
+    let mut page = request(&root, "status", json!({}))?;
+    let language = page.as_object_mut().unwrap().remove("language").unwrap();
+    assert_eq!(language["mode"], "auto");
+    assert_eq!(language["effective"], language["system"]);
+    assert_eq!(page, result);
     assert!(execute(&root, create(true), &mock).is_err());
     assert_eq!(mock.posts.get(), 1);
     assert!(Config::load(&root)?.remote.is_empty());

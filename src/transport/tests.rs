@@ -10,7 +10,7 @@ struct Fixture {
 impl Fixture {
     fn new() -> Result<Self> {
         let temp = tempfile::tempdir()?;
-        let remote = temp.path().join("临时 远端.git");
+        let remote = temp.path().join("sample remote.git");
         let status = base_cmd(temp.path())
             .args([
                 "init",

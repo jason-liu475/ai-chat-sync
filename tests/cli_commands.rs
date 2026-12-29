@@ -22,9 +22,9 @@ fn run(root: &Path, args: &[&str]) -> Result<Value> {
 #[test]
 fn cli_search_read_and_handoff_in_isolated_inbox() -> Result<()> {
     let dir = tempfile::tempdir()?;
-    let root = dir.path().join("临时 资料");
+    let root = dir.path().join("temporary archive");
     run(&root, &["init", "--source", "inbox", "--all-projects"])?;
-    let folder = root.join("inbox/manual/相册");
+    let folder = root.join("inbox/manual/photos");
     fs::create_dir_all(&folder)?;
     let chats = json!([
         {"id":"id-1","messages":[
@@ -33,9 +33,12 @@ fn cli_search_read_and_handoff_in_isolated_inbox() -> Result<()> {
         ]},
         {"id":"id-2","messages":[{"role":"user","text":"检查照片格式"}]}
     ]);
-    fs::write(folder.join("导出.json"), serde_json::to_vec(&chats)?)?;
+    fs::write(
+        folder.join("session-export.json"),
+        serde_json::to_vec(&chats)?,
+    )?;
     assert_eq!(run(&root, &["sync", "--local-only"])?["sessions"], 2);
-    let results = run(&root, &["search", "照片", "--project", "相册"])?;
+    let results = run(&root, &["search", "照片", "--project", "photos"])?;
     assert_eq!(results.as_array().unwrap().len(), 2);
     let tail = run(&root, &["search", "照片", "--offset", "1", "--limit", "1"])?;
     assert_eq!(tail[0], results[1]);
@@ -56,7 +59,7 @@ fn cli_search_read_and_handoff_in_isolated_inbox() -> Result<()> {
 
     let handoff = run(
         &root,
-        &["handoff", "相册", "--query", "备份", "--limit", "1"],
+        &["handoff", "photos", "--query", "备份", "--limit", "1"],
     )?;
     assert_eq!(handoff["history"][0]["id"], id);
     assert_eq!(

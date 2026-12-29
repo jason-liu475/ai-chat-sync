@@ -12,7 +12,7 @@ fn cli(root: &Path) -> Command {
 #[test]
 fn saves_existing_address_and_shows_it_offline_without_exposing_it_to_doctor() -> Result<()> {
     let home = tempfile::tempdir()?;
-    let path = home.path().join("仓库 设置");
+    let path = home.path().join("repository settings");
     let git = "git@gitlab.com:personal/archive/history.git";
     let run = |args: &[&str]| -> Result<Value> {
         let out = cli(&path).args(args).output()?;

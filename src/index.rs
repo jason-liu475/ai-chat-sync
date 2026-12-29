@@ -1,4 +1,5 @@
 //! Per-session encrypted filters. Only matches go through decryption and JSON parsing.
+use crate::i18n::tr;
 use crate::{Session, config::Config, vault::Vault};
 use anyhow::{Result, ensure};
 use chrono::{DateTime, Utc};
@@ -169,7 +170,13 @@ pub fn rebuild(db: &Connection, v: &Vault) -> Result<()> {
         let name: String = row.get(0)?;
         let meta: Meta = serde_json::from_slice(&v.open(&format!("meta/{name}"), row.get(2)?)?)?;
         let d: Session = serde_json::from_slice(&v.open(&name, row.get(3)?)?)?;
-        ensure!(d.project == meta.project, "归档项目校验失败");
+        ensure!(
+            d.project == meta.project,
+            tr(
+                "归档项目校验失败",
+                "The project in the archive does not match the index."
+            )
+        );
         write_index(db, v, &name, row.get_ref(1)?.as_str()?, &d, &meta)?;
     }
     Ok(())

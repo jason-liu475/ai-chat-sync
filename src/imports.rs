@@ -1,4 +1,5 @@
 //! Explicit offline exports only. Nothing here opens browser profiles or extracts ZIP members.
+use crate::i18n::tr;
 use crate::{Message, Session, Sink};
 use anyhow::{Context, Result, ensure};
 use chrono::{DateTime, NaiveDateTime, SecondsFormat, Utc};
@@ -32,7 +33,10 @@ struct Input<'a> {
 struct OutputFailed;
 impl std::fmt::Display for OutputFailed {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("inbox: cannot save imported chat")
+        f.write_str(tr(
+            "收件箱中的会话无法保存",
+            "inbox: cannot save imported chat",
+        ))
     }
 }
 

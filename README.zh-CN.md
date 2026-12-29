@@ -1,4 +1,4 @@
-[English](README.md)  ·  **简体中文**  ·  [v0.5.1](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.5.1)
+[English](README.md)  ·  **简体中文**  ·  [v0.6.0](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)
 
 ![AI Chat Sync • Rust / CLI / MCP](docs/cover.svg)
 
@@ -6,7 +6,7 @@
 
 白天在公司用 Cursor 排查超时，晚上回家打开 Codex。还记得项目名，却想不起当时改了哪一行？**直接问它“上次怎么定的，还有什么没做？”** AI Chat Sync 能按项目找到不同工具里的对话原文，再通过 MCP 交给你正在用的 AI。
 
-**[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-x64-musl.tar.gz)  ·  [全部版本](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.5.1)**
+**[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [全部版本](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
 
 - **本地使用 0 成本。** 断网也能归档和搜索，无需注册、订阅、购买模型 API 或租服务器。你使用的 AI 客户端和可选的 Git 托管服务各有自己的费用与额度。
 - **解压即用。** 一个 Rust 可执行文件，内置本机设置页和命令行，无需安装 Python、Node.js 或 Rust。
@@ -17,11 +17,26 @@
 
 | 系统 | 下载 | 解压后运行 |
 |---|---|---|
-| Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-windows-x86.zip) | 双击 `ai-chat-sync.exe` |
-| macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-macos-x64.tar.gz) | 双击 `会话仓库.command` |
-| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-linux-x86-musl.tar.gz) | `./ai-chat-sync ui` |
+| Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x86.zip) | 双击 `ai-chat-sync.exe` |
+| macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-x64.tar.gz) | 双击 `ai-chat-sync-ui.command` |
+| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync ui` |
 
-大多数 Windows 电脑选 x64。Mac 不确定芯片型号，直接选 Universal 通用版。设置页在本机运行，支持检索中文、英文和中英混合的对话。
+大多数 Windows 电脑选 x64。Mac 不确定芯片型号，直接选 Universal 通用版。设置页和命令行默认跟随系统语言。中文系统显示简体中文，其他系统显示英文。
+
+### 切换语言
+
+在设置页右上角选择 **跟随系统**、**简体中文** 或 **English**，同一台电脑上的命令行也会采用该选择。
+
+| 需要的操作 | 命令 |
+|---|---|
+| 查看当前选择和识别到的系统语言 | `ai-chat-sync language` |
+| 保存中文或英文偏好 | `ai-chat-sync language zh` 或 `ai-chat-sync language en` |
+| 恢复跟随系统 | `ai-chat-sync language auto` |
+| 仅本次命令使用中文 | `ai-chat-sync --lang zh repo --help` |
+
+在解压目录中，Windows 请将命令名换成 `.\ai-chat-sync.exe`，macOS 和 Linux 使用 `./ai-chat-sync`。在终端切换后，刷新已打开的设置页即可。语言偏好按本机资料库单独保存，不随 Git 同步，不改动会话原文、项目名和 JSON 字段名。安装脚本也可以指定语言，例如 `.\setup.ps1 -Lang zh -Help` 或 `sh ./setup.sh --lang zh --help`。
+
+### 搜索第一条会话
 
 **想先搜一句以前说过的话？** 在解压目录打开终端。确认可以归档全部本地项目后，首次使用运行以下命令。只想收录一个项目时，把 `--all-projects` 换成 `--project 项目名`。已有资料库可跳过 `init`。
 
@@ -83,11 +98,11 @@ MCP 提供状态、项目、搜索、阅读和交接五个只读工具。默认�
 | 导入官方导出文件 | 支持的 ChatGPT、Claude.ai、DeepSeek ZIP / JSON 及 Gemini Takeout 活动记录 |
 | 手动导入 | UTF-8 文本、Markdown、通用 JSON，包括从豆包等客户端保存的对话 |
 
-把导出文件放到 `~/.ai-chat-sync/inbox/来源/项目名/`，例如 `inbox/doubao/photos/选图.txt`，再运行 `sync --local-only`。Windows 的资料库在 `%USERPROFILE%\.ai-chat-sync`。原始导出文件可能含明文，请单独保管。桌面程序不会登录网页或读取手机上的其他应用，能否识别取决于来源版本和文件格式。
+把导出文件放到 `~/.ai-chat-sync/inbox/<source>/<project>/`，例如 `inbox/doubao/photos/photo-selection.txt`，再运行 `sync --local-only`。Windows 的资料库在 `%USERPROFILE%\.ai-chat-sync`。原始导出文件可能含明文，请单独保管。桌面程序不会登录网页或读取手机上的其他应用，能否识别取决于来源版本和文件格式。
 
 ## 性能实测
 
-| Windows x64 · v0.5.1 | 5 轮中位数 |
+| Windows x64 · v0.5.1 实测 | 5 轮中位数 |
 |---|---:|
 | 首次导入 1,000 条会话 | 1.02 秒 |
 | 无变化时重新扫描 | 695 毫秒 |
@@ -100,7 +115,7 @@ MCP 提供状态、项目、搜索、阅读和交接五个只读工具。默认�
 
 - **会话请存到独立的私有仓库。** 当前公开仓库只发布软件。会话使用 SQLite、zstd 和 AES-256-GCM 归档，文件大小、数量和更新时间等元数据仍可能可见。只上传获准存放在目标平台的内容。
 - 日常使用可跳过密码。新电脑解密历史需要原恢复密码或离线密钥，仅登录 Git 账号无法解锁。Unix 用户请保护本机 `vault.key` 并配合磁盘加密。
-- 下载后可核对 [SHA-256 校验值](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.5.1/ai-chat-sync-0.5.1-SHA256SUMS.txt)。Windows 安装包没有商业签名，Mac 安装包未经 Apple Developer ID 签名和公证。
+- 下载后可核对 [SHA-256 校验值](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-SHA256SUMS.txt)。Windows 安装包没有商业签名，Mac 安装包未经 Apple Developer ID 签名和公证。
 
 [完整使用指南](docs/guide.zh-CN.md) · [反馈问题，请勿粘贴私人会话](https://github.com/jason-liu475/ai-chat-sync/issues) · [第三方许可](THIRD-PARTY-NOTICES.txt)
 

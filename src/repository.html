@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>会话仓库 · AI Chat Sync</title>
+<title data-en="Chat repository · AI Chat Sync">会话仓库 · AI Chat Sync</title>
 <style>
 :root{--ink:#152a31;--muted:#596e76;--line:#dce5e5;--green:#096952;--tint:#eff9f4;--off:#f5f8f8}
 *{box-sizing:border-box}
@@ -127,6 +127,18 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:3px
 @media(max-width:850px){.grid{grid-template-columns:minmax(0,1fr)}.wrap{max-width:670px;width:calc(100% - 36px)}.intro{margin:28px 0 22px}.rail{padding:22px}.meter{margin:8px 0 14px}}
 @media(max-width:540px){.top .row{height:60px}.brand span{display:none}.brand{font-size:17px}.brand svg{width:31px;height:31px}.wrap{width:calc(100% - 28px)}.intro{display:block}h1{font-size:27px}.intro p{font-size:14px}.badge{width:max-content;margin-top:12px}.main{padding:20px 17px}.providers{gap:6px}.providers button{font-size:13px;gap:5px;padding:12px 3px}.providers svg{width:19px;height:19px}.providers [aria-pressed=true]:after{right:2px;top:2px;line-height:12px;width:12px;font-size:9px}.actions{flex-direction:column-reverse;align-items:stretch;text-align:center}.tabs button{font-size:15px}.pair button{padding:8px 10px}.pair button span{display:none}.foot{font-size:12px}.title h2{font-size:18px}}
 @media(max-width:540px){.restore-entry{display:grid;grid-template-columns:auto 1fr;gap:12px}.restore-entry button{grid-column:1/-1;margin:0}.restore-entry,.key-panel{padding:14px}.address-label{gap:0}.address-label .plain{font-size:13px;padding:4px 2px}.merge{padding:12px}.key-panel .primary{padding:10px 7px}input[type=password],input[type=text]{font-size:16px}}
+.top-actions,.language{display:flex;align-items:center;gap:10px}
+.language{position:relative;font-weight:500}
+.language svg{position:absolute;left:10px;color:var(--green);pointer-events:none;width:17px;height:17px}
+#language{font:inherit;color:var(--ink);background:white;border:1px solid var(--line);border-radius:9px;padding:8px 6px 8px 32px;min-height:38px;cursor:pointer}
+#language:disabled{opacity:.6;cursor:default}
+#language:focus-visible{outline:3px solid #73cbb6}
+.title>div,.restore-entry>div,.callout>div{min-width:0;overflow-wrap:anywhere}
+#chosenAccount,.help,dd,.check{overflow-wrap:anywhere}
+.key-panel h3{flex-wrap:wrap}
+@media(max-width:670px){.brand span,#close span{display:none}.top-actions{gap:4px}#close{min-width:36px}}
+@media(max-width:390px){.brand{font-size:15px;gap:4px}.top .row{gap:4px}.language{font-size:13px}#language{padding:7px 2px 7px 26px}.language svg{left:7px;width:15px}}
+@media(max-width:340px){.brand{font-size:0}.providers{gap:4px}.providers button{font-size:12px;gap:3px;padding-inline:1px}.providers svg{width:15px;height:15px}.art{width:86px}}
 </style>
 </head>
 <body>
@@ -144,105 +156,112 @@ input[type=checkbox]{width:17px;height:17px;accent-color:var(--green);margin:3px
 <svg viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" fill="#096952" stroke="none" rx="10"/>
 <path d="M9 16v-2a6 6 0 0 1 6-6h9m-3-3 3 3-3 3M27 20v2a6 6 0 0 1-6 6h-9m3-3-3 3 3 3" stroke="#acedd3" stroke-width="2"/>
 <path d="M12 14h12v8h-7l-4 3v-3h-1z" fill="#fff" stroke="none"/></svg>
-AI Chat Sync<span>本机设置</span></div>
-<button class="plain" id="close"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5m-1-8h12m-5-5 5 5-5 5"/></svg>退出设置</button></div></header>
+AI Chat Sync<span data-en="Local settings">本机设置</span></div>
+<div class="top-actions"><label class="language">
+<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></svg>
+<select id="language" aria-label="语言" data-en-label="Language" disabled>
+<option value="auto" data-en="System default">跟随系统</option>
+<option value="zh" lang="zh-CN">简体中文</option>
+<option value="en" lang="en">English</option>
+</select></label>
+<button class="plain" id="close" aria-label="退出设置" data-en-label="Exit settings"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5m-1-8h12m-5-5 5 5-5 5"/></svg><span data-en="Exit settings">退出设置</span></button></div></div></header>
 <main class="wrap">
-<div class="intro row"><div><h1>会话仓库</h1><p>用一个私有 Git 仓库，在多台设备间同步加密会话。</p></div><span id="badge" class="badge">正在读取</span></div>
+<div class="intro row"><div><h1 data-en="Chat repository">会话仓库</h1><p data-en="Sync encrypted conversations across devices using a private Git repository.">用一个私有 Git 仓库，在多台设备间同步加密会话。</p></div><span id="badge" class="badge">正在读取</span></div>
 <div class="grid">
 <section class="card main">
-<div id="loading">正在读取本机配置…</div>
+<div id="loading" data-en="Reading local settings…">正在读取本机配置…</div>
 <div id="restoreEntry" class="restore-entry" hidden>
 <div class="ico"><svg><use href="#download"/></svg></div>
-<div><h3>换了电脑？</h3><p class="help">用原设备设置的恢复密码取回会话。</p></div>
-<button id="startRestore">从仓库恢复<svg><use href="#arrow"/></svg></button>
+<div><h3 data-en="New computer?">换了电脑？</h3><p class="help" data-en="Use the recovery password from your other device to restore chats.">用原设备设置的恢复密码取回会话。</p></div>
+<button id="startRestore"><span data-en="Restore from repository">从仓库恢复</span><svg><use href="#arrow"/></svg></button>
 </div>
 <div id="restoreForm" hidden>
-<div class="title"><div class="ico"><svg><use href="#download"/></svg></div><h2>从仓库恢复</h2></div>
-<p class="small">用本机的 Git 凭据访问私有仓库，再用恢复密码在本机解锁密钥。</p>
-<div class="address-label field"><label for="restoreRemote">会话仓库地址</label>
-<button class="plain" id="detectGitee">用 Gitee 账号填入默认地址</button></div>
+<div class="title"><div class="ico"><svg><use href="#download"/></svg></div><h2 data-en="Restore from repository">从仓库恢复</h2></div>
+<p class="small" data-en="Your Git credentials let you access the private repository. Your recovery password unlocks the key on this computer.">用本机的 Git 凭据访问私有仓库，再用恢复密码在本机解锁密钥。</p>
+<div class="address-label field"><label for="restoreRemote" data-en="Chat repository URL">会话仓库地址</label>
+<button class="plain" id="detectGitee" data-en="Use my Gitee account">用 Gitee 账号填入默认地址</button></div>
 <input id="restoreRemote" type="text" autocomplete="off" spellcheck="false" placeholder="https://gitee.com/用户名/ai-chat-history.git" aria-describedby="addressHint">
 <p id="addressHint" class="help">也可粘贴 Gitee、GitHub 或 GitLab.com 的仓库地址。请核对账号和仓库名。</p>
-<label class="field" for="restorePassword">恢复密码</label>
-<input type="password" id="restorePassword" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="在原设备设置的密码" aria-describedby="restoreHelp">
-<p class="help" id="restoreHelp">请勿输入 Git 平台的登录密码或访问令牌。</p>
-<label class="check merge"><input type="checkbox" id="mergeLocal"><span><strong>合并本机会话并启用双向同步</strong><small id="mergeHint"></small></span></label>
+<label class="field" for="restorePassword" data-en="Recovery password">恢复密码</label>
+<input type="password" id="restorePassword" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="在原设备设置的密码" data-en-placeholder="Password set on your other device" aria-describedby="restoreHelp">
+<p class="help" id="restoreHelp" data-en="Use the password you set in AI Chat Sync. Keep your Git password and access token private.">请勿输入 Git 平台的登录密码或访问令牌。</p>
+<label class="check merge"><input type="checkbox" id="mergeLocal"><span><strong data-en="Merge local chats and enable two-way sync">合并本机会话并启用双向同步</strong><small id="mergeHint"></small></span></label>
 <p class="help" id="modeHint" role="status"></p>
-<div class="actions"><button id="cancelRestore">返回</button><button id="restoreNow" class="primary"><svg><use href="#download"/></svg><span id="restoreLabel">仅恢复到本机</span></button></div>
-<details class="sep"><summary>如何访问已有仓库？</summary><p>请先在本机 Git 凭据管理器授权访问仓库，或使用对应平台的令牌环境变量。仅在浏览器中登录可能无法授权本机 Git。自动填入默认地址需要读取 Gitee 账号信息，自定义仓库请粘贴实际地址。</p></details>
+<div class="actions"><button id="cancelRestore" data-en="Back">返回</button><button id="restoreNow" class="primary"><svg><use href="#download"/></svg><span id="restoreLabel">仅恢复到本机</span></button></div>
+<details class="sep"><summary data-en="How do I access an existing repository?">如何访问已有仓库？</summary><p data-en="Authorize Git using the credential manager on this device or your provider’s token environment variable. Signing into a browser may leave Git without access. Autofill reads your Gitee account. Paste the full URL for a custom repository.">请先在本机 Git 凭据管理器授权访问仓库，或使用对应平台的令牌环境变量。仅在浏览器中登录可能无法授权本机 Git。自动填入默认地址需要读取 Gitee 账号信息，自定义仓库请粘贴实际地址。</p></details>
 </div>
 <div id="init" hidden>
-<h2>新建本机资料库</h2>
-<p class="field">首次使用时，程序会在本机生成独立密钥。初始化不会扫描会话或连接 Git 平台。</p>
-<label class="check field"><input id="allowAll" type="checkbox">允许归档本机所有已授权项目，包括未归类会话。</label>
-<div class="actions"><button class="primary" id="initialize" disabled>初始化本机资料库</button></div>
-<p class="sep small">只想归档部分项目？可在终端用 <code>init --project</code> 指定项目。</p>
+<h2 data-en="Create a local archive">新建本机资料库</h2>
+<p class="field" data-en="AI Chat Sync generates a unique key on your device. This step does not scan conversations or contact a Git provider.">首次使用时，程序会在本机生成独立密钥。初始化不会扫描会话或连接 Git 平台。</p>
+<label class="check field"><input id="allowAll" type="checkbox"><span data-en="Allow archiving all authorized projects on this device, including uncategorized chats.">允许归档本机所有已授权项目，包括未归类会话。</span></label>
+<div class="actions"><button class="primary" id="initialize" disabled data-en="Initialize local archive">初始化本机资料库</button></div>
+<p class="sep small"><span data-en="To include only specific projects, run ">只想归档部分项目？可在终端用 </span><code>init --project</code><span data-en=" in your terminal."> 指定项目。</span></p>
 </div>
 <div id="setup" hidden>
-<div class="tabs" role="group" aria-label="配置方式">
-<button id="newTab" aria-pressed="true">新建私有仓库</button>
-<button id="existingTab" aria-pressed="false">连接已有仓库</button></div>
+<div class="tabs" role="group" aria-label="配置方式" data-en-label="Setup method">
+<button id="newTab" aria-pressed="true" data-en="New private repository">新建私有仓库</button>
+<button id="existingTab" aria-pressed="false" data-en="Connect existing repository">连接已有仓库</button></div>
 <div id="newForm">
-<div class="label">Git 平台</div>
-<div class="providers" role="group" aria-label="Git 平台">
+<div class="label" data-en="Git provider">Git 平台</div>
+<div class="providers" role="group" aria-label="Git 平台" data-en-label="Git provider">
 <button data-provider="gitee" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.5" fill="#d7242f"/><path fill="white" d="M8 6h10v2.5H9.5a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1H15v-2.3h-4.2v-2.4h7v4.6a2.6 2.6 0 0 1-2.6 2.6H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/></svg>Gitee</button>
 <button data-provider="github" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.5" fill="#202529"/><path fill="white" d="M6 8 5.9 4.8 9.3 6.2Q12 5.5 14.7 6.2L18 4.8 18 8Q20.6 12 18 15 16.4 16.7 14 17L14.4 18V22H9.6V19.8Q6 20.5 5.2 17.8L3.5 16.4Q5.6 16.1 6.8 17.8L9.5 18.3 10 17Q6.6 16.7 5.5 14.4 4 11.6 6 8Z"/></svg>GitHub</button>
 <button data-provider="gitlab" aria-pressed="false"><svg viewBox="0 0 24 24"><path fill="#e64821" d="m1 12 3-10 4 7h8l4-7 3 10-11 10Z"/><path fill="#ff982d" d="M1 12 8 9l4 13Zm22 0-7-3-4 13Z"/><path fill="#fd6b1d" d="M4 15 8 9l4 13Zm16 0-4-6-4 13Z"/></svg>GitLab</button>
 </div>
-<label for="name">仓库名称</label><input type="text" id="name" maxlength="100" value="ai-chat-history" spellcheck="false" autocomplete="off">
-<p class="help">建议使用独立空仓库，与业务代码分开存放。</p>
-<div class="callout"><svg><use href="#lock"/></svg><div><strong>仅创建私有仓库</strong><p>先核对个人账号，再确认创建。会话在本机加密，启用同步前不会上传。</p></div></div>
+<label for="name" data-en="Repository name">仓库名称</label><input type="text" id="name" maxlength="100" value="ai-chat-history" spellcheck="false" autocomplete="off">
+<p class="help" data-en="Use an empty repository dedicated to your chats, separate from your code.">建议使用独立空仓库，与业务代码分开存放。</p>
+<div class="callout"><svg><use href="#lock"/></svg><div><strong data-en="Private repositories only">仅创建私有仓库</strong><p data-en="Check your personal account before creating the repository. Chats are encrypted locally and stay on this device until you enable sync.">先核对个人账号，再确认创建。会话在本机加密，启用同步前不会上传。</p></div></div>
 <div class="actions"><a class="inline" id="manual" href="https://gitee.com/projects/new" target="_blank" rel="noreferrer noopener"><span id="manualText">去 Gitee 手动创建</span><svg><use href="#external"/></svg></a>
-<button class="primary" id="account">核对创建账号<svg><use href="#arrow"/></svg></button></div>
+<button class="primary" id="account"><span data-en="Check account">核对创建账号</span><svg><use href="#arrow"/></svg></button></div>
 </div>
 <div id="existingForm" hidden>
-<label for="remote">仓库网页或 Git 地址</label><input id="remote" type="text" placeholder="https://gitee.com/用户名/ai-chat-history.git" autocomplete="off" spellcheck="false">
-<p class="help">支持 Gitee、GitHub 和 GitLab.com 的 HTTPS 或 SSH 地址。请勿粘贴密码或令牌。</p>
-<div class="callout"><svg><use href="#shield"/></svg><div><strong>使用专用私有仓库</strong><p>手动建仓时，请选“私有”，保留空仓库。若仓库已有会话，需使用同一恢复密钥。</p></div></div>
-<div class="actions"><span class="sub small">先验证仓库权限，不发送会话。</span><button id="connect" class="primary">验证并保存地址<svg><use href="#arrow"/></svg></button></div>
+<label for="remote" data-en="Repository URL or Git address">仓库网页或 Git 地址</label><input id="remote" type="text" placeholder="https://gitee.com/用户名/ai-chat-history.git" autocomplete="off" spellcheck="false">
+<p class="help" data-en="Use an HTTPS or SSH URL from Gitee, GitHub or GitLab.com. Keep passwords and tokens out of the URL.">支持 Gitee、GitHub 和 GitLab.com 的 HTTPS 或 SSH 地址。请勿粘贴密码或令牌。</p>
+<div class="callout"><svg><use href="#shield"/></svg><div><strong data-en="Use a dedicated private repository">使用专用私有仓库</strong><p data-en="Choose an empty private repository when creating one manually. If it already contains chats, you need the original recovery key.">手动建仓时，请选“私有”，保留空仓库。若仓库已有会话，需使用同一恢复密钥。</p></div></div>
+<div class="actions"><span class="sub small" data-en="This checks access without sending chats.">先验证仓库权限，不发送会话。</span><button id="connect" class="primary"><span data-en="Verify and save URL">验证并保存地址</span><svg><use href="#arrow"/></svg></button></div>
 </div>
-<details id="credentials" class="sep"><summary>如何授权 Git 平台？</summary><p>程序从本机 Git 凭据管理器或启动进程的环境变量读取授权。Gitee 使用 <code>GITEE_TOKEN</code>，GitHub 使用 <code>GITHUB_TOKEN</code>，GitLab 使用 <code>GITLAB_TOKEN</code>。页面不接收令牌。</p><p>自动创建需要读取个人账号和新建私有仓库的权限。也可在平台官网手动创建后连接，连接需要读取私有仓库信息，同步还需 Git 读写权限。更改环境变量后请重新启动本页面和 MCP 客户端。</p></details>
+<details id="credentials" class="sep"><summary data-en="How do I authorize Git?">如何授权 Git 平台？</summary><p><span data-en="AI Chat Sync uses the local Git credential manager or an environment variable set before launch. For Gitee, use ">程序从本机 Git 凭据管理器或启动进程的环境变量读取授权。Gitee 使用 </span><code>GITEE_TOKEN</code><span data-en=". For GitHub, use ">，GitHub 使用 </span><code>GITHUB_TOKEN</code><span data-en=". For GitLab, use ">，GitLab 使用 </span><code>GITLAB_TOKEN</code><span data-en=". Never paste a token on this page.">。页面不接收令牌。</span></p><p data-en="Automatic creation requires permission to read your personal account and create private repositories. You can also create one on your provider’s website. Connecting requires access to private repository information. Sync requires read and write access to Git. Restart this page and your MCP client after changing environment variables.">自动创建需要读取个人账号和新建私有仓库的权限。也可在平台官网手动创建后连接，连接需要读取私有仓库信息，同步还需 Git 读写权限。更改环境变量后请重新启动本页面和 MCP 客户端。</p></details>
 </div>
 <div id="review" hidden>
-<div class="title"><div class="ico"><svg><use href="#lock"/></svg></div><h2>确认新建私有仓库</h2></div>
-<p>即将在 <strong id="chosenHost"></strong> 的个人账号 <strong id="chosenAccount"></strong> 下创建专用空仓库。请核对预计地址。</p>
+<div class="title"><div class="ico"><svg><use href="#lock"/></svg></div><h2 data-en="Confirm private repository">确认新建私有仓库</h2></div>
+<p><span data-en="Create an empty repository on ">即将在 </span><strong id="chosenHost"></strong><span data-en=" under the personal account "> 的个人账号 </span><strong id="chosenAccount"></strong><span data-en=". Check the expected URL below."> 下创建专用空仓库。请核对预计地址。</span></p>
 <div id="previewUrl" class="mono"></div>
-<p class="small">本次操作仅创建仓库。成功后会显示实际地址，供其他设备连接。</p>
-<div class="actions"><button id="back">返回修改</button><button class="primary" id="create">确认创建私有仓库</button></div></div>
+<p class="small" data-en="This step only creates the repository. You can copy its URL to another device when it’s ready.">本次操作仅创建仓库。成功后会显示实际地址，供其他设备连接。</p>
+<div class="actions"><button id="back" data-en="Edit details">返回修改</button><button class="primary" id="create" data-en="Create private repository">确认创建私有仓库</button></div></div>
 <div id="saved" hidden>
 <div class="callout" id="restoreResult" role="status" tabindex="-1" hidden><svg><use href="#done"/></svg><div><strong id="restoreTitle"></strong><p id="restoreCounts"></p><p id="nextStep"></p></div></div>
 <div class="title"><div class="ico"><svg><use href="#shield"/></svg></div><div><h2 id="savedHeading"></h2><div id="savedName"></div></div></div>
-<div class="field"><label for="web">仓库网页地址</label><div class="pair"><output id="web" class="mono" tabindex="0"></output><button data-copy="web" aria-label="复制仓库网页地址"><svg><use href="#copy"/></svg><span>复制</span></button></div></div>
-<div class="field"><label for="clone">Git 克隆地址</label><div class="pair"><output id="clone" class="mono" tabindex="0"></output><button data-copy="clone" aria-label="复制 Git 克隆地址"><svg><use href="#copy"/></svg><span>复制</span></button></div></div>
-<div class="actions"><a id="openRepo" class="inline" target="_blank" rel="noreferrer noopener">在平台打开仓库<svg><use href="#external"/></svg></a></div>
+<div class="field"><label for="web" data-en="Repository web URL">仓库网页地址</label><div class="pair"><output id="web" class="mono" tabindex="0"></output><button data-copy="web" aria-label="复制仓库网页地址" data-en-label="Copy repository web URL"><svg><use href="#copy"/></svg><span data-en="Copy">复制</span></button></div></div>
+<div class="field"><label for="clone" data-en="Git clone URL">Git 克隆地址</label><div class="pair"><output id="clone" class="mono" tabindex="0"></output><button data-copy="clone" aria-label="复制 Git 克隆地址" data-en-label="Copy Git clone URL"><svg><use href="#copy"/></svg><span data-en="Copy">复制</span></button></div></div>
+<div class="actions"><a id="openRepo" class="inline" target="_blank" rel="noreferrer noopener"><span data-en="Open repository">在平台打开仓库</span><svg><use href="#external"/></svg></a></div>
 <div id="recoveryPanel" class="key-panel" hidden>
-<div class="title"><div class="ico"><svg><use href="#key"/></svg></div><div><h3>恢复密码<span class="optional">可选</span></h3><p class="help">归档、搜索和同步都无需输入密码。设置后，换电脑时可以用密码代替密钥文件恢复会话。</p></div></div>
-<div class="recovery-ok" id="recoveryReady" role="status" hidden><svg><use href="#done"/></svg>仓库中已有加密密钥备份</div>
-<p class="help" id="noRecovery" role="status" hidden>仓库中暂无密钥备份。可以稍后设置，或在换机前导出离线密钥。</p>
-<div class="actions" id="keyActions"><button id="checkRecovery" class="plain">检查备份状态</button><button class="primary" id="setRecovery" aria-expanded="false" aria-controls="passwordEditor">设置恢复密码</button></div>
+<div class="title"><div class="ico"><svg><use href="#key"/></svg></div><div><h3><span data-en="Recovery password">恢复密码</span><span class="optional" data-en="Optional">可选</span></h3><p class="help" data-en="Archive, search and sync without a password. Set one to restore your chats on another computer without copying a key file.">归档、搜索和同步都无需输入密码。设置后，换电脑时可以用密码代替密钥文件恢复会话。</p></div></div>
+<div class="recovery-ok" id="recoveryReady" role="status" hidden><svg><use href="#done"/></svg><span data-en="The repository has an encrypted key backup">仓库中已有加密密钥备份</span></div>
+<p class="help" id="noRecovery" role="status" hidden data-en="No key backup found. You can set a password later or export an offline key before switching devices.">仓库中暂无密钥备份。可以稍后设置，或在换机前导出离线密钥。</p>
+<div class="actions" id="keyActions"><button id="checkRecovery" class="plain" data-en="Check backup">检查备份状态</button><button class="primary" id="setRecovery" aria-expanded="false" aria-controls="passwordEditor" data-en="Set recovery password">设置恢复密码</button></div>
 <div id="passwordEditor" hidden>
-<label class="field" for="newPassword">新恢复密码</label>
-<input type="password" id="newPassword" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="可留空，设置时至少 15 个字符" aria-describedby="passwordAdvice">
+<label class="field" for="newPassword" data-en="New recovery password">新恢复密码</label>
+<input type="password" id="newPassword" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="可留空，设置时至少 15 个字符" data-en-placeholder="Optional, at least 15 characters if set" aria-describedby="passwordAdvice">
 <p class="help" id="passwordAdvice" aria-live="polite"></p>
-<label class="field" for="repeatPassword">再次输入恢复密码</label>
-<input type="password" id="repeatPassword" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="设置时请再次输入相同密码" aria-describedby="repeatAdvice">
+<label class="field" for="repeatPassword" data-en="Confirm recovery password">再次输入恢复密码</label>
+<input type="password" id="repeatPassword" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="设置时请再次输入相同密码" data-en-placeholder="Enter the same password again" aria-describedby="repeatAdvice">
 <p class="help" id="repeatAdvice" aria-live="polite"></p>
-<p class="security-note">密钥在本机加密后存到此私有仓库的独立分支，已有备份不会被覆盖。请妥善保管密码，遗忘后无法仅凭仓库恢复。</p>
-<div class="actions"><button id="cancelPassword" type="button">暂不设置，继续使用</button><button id="saveRecovery" class="primary"><svg><use href="#lock"/></svg>加密并保存到仓库</button></div>
+<p class="security-note" data-en="The key is encrypted on this device and saved to a separate branch in your private repository. Existing backups are preserved. Keep this password safe. If you forget it, the repository alone cannot restore your chats.">密钥在本机加密后存到此私有仓库的独立分支，已有备份不会被覆盖。请妥善保管密码，遗忘后无法仅凭仓库恢复。</p>
+<div class="actions"><button id="cancelPassword" type="button" data-en="Skip and continue">暂不设置，继续使用</button><button id="saveRecovery" class="primary"><svg><use href="#lock"/></svg><span data-en="Encrypt and save">加密并保存到仓库</span></button></div>
 </div>
 </div>
 <div id="stage" class="sep" hidden>
-<h3>启用跨设备同步</h3>
+<h3 data-en="Enable cross-device sync">启用跨设备同步</h3>
 <p class="small" id="enableHint"></p>
-<label class="check field"><input type="checkbox" id="consent">我已核对仓库和授权范围，允许将加密会话发送到此私有仓库。</label>
-<div class="actions"><button id="discard" class="plain">移除本机待启用地址</button><button id="enable" class="primary" disabled>验证并启用同步</button></div></div>
-<div class="callout" id="connected" hidden><svg><use href="#lock"/></svg><div><strong>已配置同步地址</strong><p id="syncHint"></p></div></div>
+<label class="check field"><input type="checkbox" id="consent"><span data-en="I checked the repository and project scope. Allow sending encrypted chats to this private repository.">我已核对仓库和授权范围，允许将加密会话发送到此私有仓库。</span></label>
+<div class="actions"><button id="discard" class="plain" data-en="Remove saved URL">移除本机待启用地址</button><button id="enable" class="primary" disabled data-en="Verify and enable sync">验证并启用同步</button></div></div>
+<div class="callout" id="connected" hidden><svg><use href="#lock"/></svg><div><strong data-en="Sync URL configured">已配置同步地址</strong><p id="syncHint"></p></div></div>
 </div>
 <div id="progress" role="status" hidden></div>
 <div id="error" class="error" role="alert" hidden></div>
 </section>
-<aside class="card rail"><div class="row"><h2>本机归档</h2><button class="plain" id="reload" title="刷新状态" aria-label="刷新状态"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1.8 6M20 4v7h-6"/></svg></button></div>
-<div class="meter"><div><span id="sessions" class="digits">—</span><small>条会话</small></div>
+<aside class="card rail"><div class="row"><h2 data-en="Local archive">本机归档</h2><button class="plain" id="reload" title="刷新状态" data-en-title="Refresh status" aria-label="刷新状态" data-en-label="Refresh status"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-1.8 6M20 4v7h-6"/></svg></button></div>
+<div class="meter"><div><span id="sessions" class="digits">—</span><small id="sessionLabel">条会话</small></div>
 <svg viewBox="0 0 114 80" class="art" aria-hidden="true">
 <path d="m6 56 51-25 51 25-51 23Z" fill="#e7f5ee" stroke="none"/>
 <path d="M15 44v11l41 18 40-18V44" fill="#a2dcca" stroke="#348475"/>
@@ -255,14 +274,14 @@ AI Chat Sync<span>本机设置</span></div>
 <circle cx="88" cy="54" r="16" fill="#116a56" stroke="#f5fffa" stroke-width="2"/>
 <g stroke="white" stroke-width="1.7"><path d="M84 52v-2a4 4 0 1 1 8 0v2"/><rect x="81.5" y="52" width="13" height="9" rx="2"/><path d="M88 55v3"/></g></svg></div>
 <dl>
-<div><dt>待同步</dt><dd id="pending">—</dd></div>
-<div><dt>项目范围</dt><dd id="scope">—</dd></div>
-<div><dt>最近扫描</dt><dd id="last">—</dd></div>
-<div><dt>远端同步</dt><dd id="synced">—</dd></div>
+<div><dt data-en="Pending">待同步</dt><dd id="pending">—</dd></div>
+<div><dt data-en="Projects">项目范围</dt><dd id="scope">—</dd></div>
+<div><dt data-en="Last scan">最近扫描</dt><dd id="last">—</dd></div>
+<div><dt data-en="Last sync">远端同步</dt><dd id="synced">—</dd></div>
 </dl>
-<details class="sep"><summary>换一台电脑如何接着用？</summary><p>已设置恢复密码时，在新电脑授权 Git 后选择“从仓库恢复”，填写地址与恢复密码。可以只下载，也可以同时合并本机历史并启用同步。</p><p>未设置密码时，可在原设备补设，或用 <code>export-key</code> 导出离线密钥，再在新电脑用 <code>init --key-file</code> 导入。不要把原始密钥提交到仓库。</p></details>
+<details class="sep"><summary data-en="Switching computers?">换一台电脑如何接着用？</summary><p data-en="If you set a recovery password, authorize Git on the new computer, then choose “Restore from repository”. Enter the URL and your recovery password. You can download chats only, or merge local history and enable sync.">已设置恢复密码时，在新电脑授权 Git 后选择“从仓库恢复”，填写地址与恢复密码。可以只下载，也可以同时合并本机历史并启用同步。</p><p><span data-en="Without a password, set one on the original device or use ">未设置密码时，可在原设备补设，或用 </span><code>export-key</code><span data-en=" to save an offline key. On the new computer, import it with "> 导出离线密钥，再在新电脑用 </span><code>init --key-file</code><span data-en=". Never commit the raw key to Git."> 导入。不要把原始密钥提交到仓库。</span></p></details>
 </aside></div>
-<div class="inline foot"><svg><use href="#shield"/></svg>设置页仅在本机运行，闲置 15 分钟后自动退出。</div>
+<div class="inline foot"><svg><use href="#shield"/></svg><span data-en="Settings run on this device only and close after 15 minutes of inactivity.">设置页仅在本机运行，闲置 15 分钟后自动退出。</span></div>
 </main>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -274,8 +293,52 @@ const providers = {
   gitlab:['GitLab','https://gitlab.com/projects/new']
 };
 let provider='gitee', current={}, preview=null, busy=false, timer;
+let language={mode:'auto',effective:'zh'}, createdRepo=false, detectedAccount='', editedAddress=false;
 const text=(id,val)=>{$(id).textContent=val;};
 const show=(id,visible=true)=>{$(id).hidden=!visible;};
+const t=(zh,en)=>language.effective==='en'?en:zh;
+const count=(n,word)=>n+' '+word+(n===1?'':'s');
+
+// Bind only static labels and attributes, never user-entered values or repository data.
+const labels=[];
+for(const [key,property] of [['en','textContent'],['enLabel','aria-label'],['enTitle','title'],['enPlaceholder','placeholder']]){
+  const attr='data-'+key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
+  for(const node of document.querySelectorAll('['+attr+']')){
+    const zh=property==='textContent'?node.textContent:node.getAttribute(property);
+    labels.push(()=>{
+      const value=t(zh,node.dataset[key]);
+      if(property==='textContent')node.textContent=value;
+      else node.setAttribute(property,value);
+    });
+  }
+}
+function providerLabels(){
+  const name=providers[provider][0], path=t('用户名','username')+'/ai-chat-history.git';
+  text('manualText',t('去 '+name+' 手动创建','Create on '+name));
+  $('remote').placeholder='https://'+provider+'.com/'+path;
+  $('restoreRemote').placeholder='https://gitee.com/'+path;
+}
+function applyLanguage(info){
+  language=info;
+  current.language=info;
+  document.documentElement.lang=t('zh-CN','en');
+  for(const update of labels)update();
+  $('language').value=language.mode;
+  providerLabels();
+  if(current.state)statusLabels();
+  else text('badge',t('正在读取','Loading'));
+  restoreHints();
+  restoreMode();
+  passwordFeedback();
+  show('toast',false);
+}
+$('language').onchange=()=>{
+  const mode=$('language').value;
+  call('language',{mode},'',info=>{
+    if(info.mode!==mode||!['zh','en'].includes(info.effective))throw new Error(t('语言设置未保存。','Language setting was not saved.'));
+    applyLanguage(info);
+  });
+};
 function toast(msg){text('toast',msg);show('toast');clearTimeout(timer);timer=setTimeout(()=>show('toast',false),2600);}
 function fail(msg){text('error',msg);show('error');$('error').scrollIntoView({block:'nearest'});}
 function clearSecrets(){
@@ -292,13 +355,14 @@ function section(id){
 }
 function lock(working,msg){
   busy=working;
+  if($('language'))$('language').disabled=working;
   document.querySelectorAll('button,input[type=checkbox],input:not([readonly])').forEach(node=>node.disabled=working);
   $('enable').disabled=working||!$('consent').checked;
   $('initialize').disabled=working||!$('allowAll').checked;
   passwordFeedback();
-  show('progress',working);
+  show('progress',working&&!!msg);
   text('progress',msg||'');
-  if(working)$('progress').scrollIntoView({block:'nearest'});
+  if(working&&msg)$('progress').scrollIntoView({block:'nearest'});
 }
 async function call(action,body,msg,done) {
   if(busy)return;
@@ -313,7 +377,7 @@ async function call(action,body,msg,done) {
       result=await res.json();
       if(!res.ok)throw new Error();
     }catch(e){
-      throw new Error('本机设置页已退出或连接中断。请重新运行 ai-chat-sync ui。'+(action==='create'?'请先到平台查看是否已建仓，避免重复创建。':''));
+      throw new Error(t('本机设置页已退出或连接中断。请重新运行 ai-chat-sync ui。','Settings closed or the connection was interrupted. Run ai-chat-sync ui again.')+(action==='create'?t('请先到平台查看是否已建仓，避免重复创建。',' First check your Git provider to avoid creating the repository twice.'):''));
     }
     if(!result.ok)throw new Error(result.error);
     done(result.data);
@@ -321,6 +385,7 @@ async function call(action,body,msg,done) {
     if(action==='status'&&!$('loading').hidden)show('loading',false);
     if(action==='account'||action==='connect')$('credentials').open=true;
     if(action==='create'){section('setup');tab(true);preview=null;}
+    if(action==='language')$('language').value=language.mode;
     fail(e.message);
   }finally{lock(false);}
 }
@@ -332,35 +397,60 @@ function tab(existing){
 function formatTime(date,empty){
   if(!date)return empty;
   const d=new Date(date);
-  return Number.isNaN(+d)?empty:d.toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  return Number.isNaN(+d)?empty:d.toLocaleString(t('zh-CN','en-US'),{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+}
+function projectScope(restore=false){
+  const {state,all_projects,project_count,excluded_count}=current;
+  const scope=state==='uninitialized'||all_projects?t('全部已授权项目','all authorized projects'):
+    t(project_count+(restore?' 个授权项目':' 个项目'),count(project_count,restore?'authorized project':'project'));
+  return scope+(excluded_count?t('（排除 '+excluded_count+' 个）',' ('+excluded_count+' excluded)'):'');
+}
+// Refresh copy in place when switching languages. Do not reset the user's form or focus.
+function statusLabels(){
+  const data=current,stage=data.state==='staged',scope=projectScope();
+  text('badge',({
+    uninitialized:t('尚未初始化','Setup needed'),local:t('仅本机保存','Local only'),
+    staged:t('地址已保存 · 待启用','URL saved · Sync off'),configured:t('已配置同步','Sync configured')
+  })[data.state]);
+  text('sessions',data.sessions==null?'—':data.sessions.toLocaleString(document.documentElement.lang));
+  text('sessionLabel',t('条会话',data.sessions===1?'chat':'chats'));
+  text('pending',data.pending==null?'—':t(data.pending+' 条',count(data.pending,'chat')));
+  text('scope',data.state==='uninitialized'?t('尚未设置','Not set'):scope);
+  text('last',formatTime(data.last_scan,t('尚未扫描','Never')));
+  text('synced',formatTime(data.last_remote,data.state==='configured'?t('尚未同步','Never'):t('未启用','Off')));
+  if(!data.repository)return;
+  if(data.transfer){
+    const {received,sent,merged,retry,preserved,backup}=data.transfer;
+    text('restoreTitle',retry?t('已恢复，同步尚未完成','Restored, sync incomplete'):
+      merged?t('已恢复并合并会话','Chats restored and merged'):t('已恢复到本机','Chats restored to this device'));
+    text('restoreCounts',t('下载 '+received+' 条 · 上传 '+sent+' 条 · 本机共 '+data.sessions+' 条',
+      received+' downloaded · '+sent+' uploaded · '+data.sessions+' on this device'));
+    let hint=stage?t('未启用上传。确认项目范围后，可在下方启用同步。','Uploads are off. Review your project scope before enabling sync below.'):
+      t('现在可以通过 MCP 按项目搜索会话并接续工作。','Use MCP to search by project and continue your work.');
+    if(retry)hint=t('请检查网络和 Git 推送权限，运行 ai-chat-sync sync 重试，无需再次恢复。','Check your network and Git push permissions, then run ai-chat-sync sync. You do not need to restore again.');
+    if(preserved)hint+=t(' 已保留原资料库中的 '+preserved+' 条本地归档。',' Kept '+count(preserved,'local chat')+' from your previous archive.');
+    if(backup)hint+=t(' 原资料库备份在 ',' Previous archive backed up at ')+backup;
+    text('nextStep',hint);
+  }
+  text('savedHeading',createdRepo?t('私有仓库已创建','Private repository created'):
+    stage?t('已保存私有仓库地址','Private repository URL saved'):t('会话仓库地址','Chat repository URL'));
+  text('enableHint',t('将同步'+scope+'的历史和新增会话。','Sync past and future chats for '+scope+'.'));
+  text('syncHint',data.sync_error?t('上次同步未完成。请在终端执行 ai-chat-sync status 检查。','Last sync incomplete. Run ai-chat-sync status to check for errors.'):
+    t('运行 ai-chat-sync sync 可立即同步。MCP 或 watch 运行时，每 '+data.interval+' 秒检查一次。',
+      'Run ai-chat-sync sync to sync now. MCP and watch check for updates every '+data.interval+' seconds.'));
 }
 function render(data,created=false){
   current=data;
+  createdRepo=created;
   const stage=data.state==='staged', repo=data.repository;
-  const scope=data.all_projects?'全部已授权项目':data.project_count+' 个项目';
   $('badge').dataset.state=data.state;
-  text('badge',({uninitialized:'尚未初始化',local:'仅本机保存',staged:'地址已保存 · 待启用',configured:'已配置同步'})[data.state]);
-  text('sessions',data.sessions==null?'—':data.sessions.toLocaleString());
-  text('pending',data.pending==null?'—':data.pending+' 条');
-  text('scope',data.state==='uninitialized'?'尚未设置':scope+(data.excluded_count?'（排除 '+data.excluded_count+' 个）':''));
-  text('last',formatTime(data.last_scan,'尚未扫描'));
-  text('synced',formatTime(data.last_remote,data.state==='configured'?'尚未同步':'未启用'));
+  if(data.language)applyLanguage(data.language);
+  else statusLabels();
   if(data.state==='uninitialized'){section('init');return;}
   if(!repo){section('setup');tab(false);return;}
   section('saved');
   show('restoreResult',!!data.transfer);
-  if(data.transfer){
-    const {received,sent,merged}=data.transfer;
-    text('restoreTitle',data.transfer.retry?'已恢复，同步尚未完成':merged?'已恢复并合并会话':'已恢复到本机');
-    text('restoreCounts','下载 '+received+' 条 · 上传 '+sent+' 条 · 本机共 '+data.sessions+' 条');
-    let hint=stage?'未启用上传。确认项目范围后，可在下方启用同步。':'现在可以通过 MCP 按项目搜索会话并接续工作。';
-    if(data.transfer.retry)hint='请检查网络和 Git 推送权限，运行 ai-chat-sync sync 重试，无需再次恢复。';
-    if(data.transfer.preserved)hint+=' 已保留原资料库中的 '+data.transfer.preserved+' 条本地归档。';
-    if(data.transfer.backup)hint+=' 原资料库备份在 '+data.transfer.backup;
-    text('nextStep',hint);
-    $('restoreResult').focus();
-  }
-  text('savedHeading',created?'私有仓库已创建':stage?'已保存私有仓库地址':'会话仓库地址');
+  if(data.transfer)$('restoreResult').focus();
   text('savedName',providers[repo.provider][0]+'  /  '+repo.slug);
   $('web').value=repo.web_url;$('clone').value=repo.remote;$('openRepo').href=repo.web_url;
   show('stage',stage);show('connected',!stage);$('consent').checked=false;
@@ -368,23 +458,21 @@ function render(data,created=false){
   editPassword(false);
   show('recoveryReady',!!data.recovery_enabled);
   show('setRecovery',!data.recovery_enabled);
-  text('enableHint','将同步'+scope+(data.excluded_count?'（排除 '+data.excluded_count+' 个）':'')+'的历史和新增会话。');
-  text('syncHint',data.sync_error?'上次同步未完成。请在终端执行 ai-chat-sync status 检查。':'运行 ai-chat-sync sync 可立即同步。MCP 或 watch 运行时，每 '+data.interval+' 秒检查一次。');
 }
 function passwordProblem(value){
-  if(value!==value.trim())return '密码开头和末尾不能有空白。';
-  if(new TextEncoder().encode(value).length>256)return '密码过长，请控制在 256 个 UTF-8 字节以内。';
+  if(value!==value.trim())return t('密码开头和末尾不能有空白。','Remove spaces from the start and end of the password.');
+  if(new TextEncoder().encode(value).length>256)return t('密码过长，请控制在 256 个 UTF-8 字节以内。','Use no more than 256 UTF-8 bytes.');
   const chars=Array.from(value);
-  if(chars.length<15)return '还需输入 '+(15-chars.length)+' 个字符。';
-  if(chars.every(c=>c===chars[0]))return '不能只使用同一个字符，请混合不同的字词。';
+  if(chars.length<15)return t('还需输入 '+(15-chars.length)+' 个字符。','Enter '+count(15-chars.length,'more character')+'.');
+  if(chars.every(c=>c===chars[0]))return t('不能只使用同一个字符，请混合不同的字词。','Use more than one distinct character.');
   return '';
 }
 function passwordFeedback(){
   const value=$('newPassword').value,again=$('repeatPassword').value;
   const problem=passwordProblem(value),match=value===again;
-  text('passwordAdvice',value?(problem||'已达到长度要求。请避免常用短语和其他账号用过的密码。'):'建议用密码管理器生成独立的长密码，或组合多个不相关的词。');
+  text('passwordAdvice',value?(problem||t('已达到长度要求。请避免常用短语和其他账号用过的密码。','The length is sufficient. Avoid common phrases and reused passwords.')):t('建议用密码管理器生成独立的长密码，或组合多个不相关的词。','Generate a long, unique password with a password manager or combine several unrelated words.'));
   $('passwordAdvice').dataset.valid=!value?'':problem?'no':'yes';
-  text('repeatAdvice',!again?'':match?'两次输入一致。':'两次输入不同，请核对。');
+  text('repeatAdvice',!again?'':match?t('两次输入一致。','Passwords match.'):t('两次输入不同，请核对。','Passwords do not match.'));
   $('repeatAdvice').dataset.valid=!again?'':match?'yes':'no';
   $('saveRecovery').disabled=busy||!!problem||!match;
 }
@@ -400,11 +488,11 @@ $('cancelPassword').onclick=()=>{
   editPassword(false);
   $('setRecovery').focus({preventScroll:true});
   $('connected').scrollIntoView({block:'nearest'});
-  toast('已跳过密码设置，归档和同步不受影响。');
+  toast(t('已跳过密码设置，归档和同步不受影响。','Skipped password setup. Archiving and sync are unaffected.'));
 };
 $('newPassword').oninput=$('repeatPassword').oninput=passwordFeedback;
 $('checkRecovery').onclick=()=>{
-  call('recovery-info',{remote:current.repository.remote},'正在检查仓库中的加密备份…',data=>{
+  call('recovery-info',{remote:current.repository.remote},t('正在检查仓库中的加密备份…','Checking for an encrypted backup…'),data=>{
     show('recoveryReady',data.enabled);show('noRecovery',!data.enabled);show('setRecovery',!data.enabled);
   });
 };
@@ -412,14 +500,27 @@ $('saveRecovery').onclick=()=>{
   if(busy||$('saveRecovery').disabled)return;
   const request={remote:current.repository.remote,password:$('newPassword').value,confirm:true};
   clearSecrets();
-  call('set-recovery',request,'正在本机加密密钥并保存到私有仓库…',data=>{
-    render(data);toast('已保存加密密钥备份');$('recoveryPanel').scrollIntoView({block:'nearest'});
+  call('set-recovery',request,t('正在本机加密密钥并保存到私有仓库…','Encrypting the key on this device and saving it to your private repository…'),data=>{
+    render(data);toast(t('已保存加密密钥备份','Encrypted key backup saved'));$('recoveryPanel').scrollIntoView({block:'nearest'});
   });
 };
+function restoreHints(){
+  const staged=current.state==='staged';
+  let hint=t('也可粘贴 Gitee、GitHub 或 GitLab.com 的仓库地址。请核对账号和仓库名。','Paste a Gitee, GitHub or GitLab.com URL. Check the account and repository name.');
+  if(staged)hint=t('使用已保存的地址。要更换仓库，请先返回移除待启用地址。','Using the saved URL. Go back and remove it before choosing another repository.');
+  else if(editedAddress)hint=t('请核对账号和仓库名。请勿将 Git 凭据写入地址。','Check the account and repository name. Keep Git credentials out of the URL.');
+  else if(detectedAccount)hint=t('已使用 Gitee 账号 '+detectedAccount+' 填入默认地址。仓库名称不同时请修改。','Filled in the default URL for '+detectedAccount+'. Edit the repository name if needed.');
+  text('addressHint',hint);
+  const scope=projectScope(true);
+  let merge=t('扫描'+scope+'，将本机和仓库的会话合并。','Scan '+scope+' and merge local chats with those in the repository.');
+  if(current.state!=='uninitialized')merge+=t('若本机已有不同密钥的记录，请勾选合并，原资料库将保留备份。',' Select this option if local chats use a different key. Your previous archive will be backed up.');
+  text('mergeHint',merge);
+}
 function restoreMode(){
   const merge=$('mergeLocal').checked;
-  text('restoreLabel',merge?'恢复并合并':'仅恢复到本机');
-  text('modeHint',merge?'确认后将上传授权范围内的加密会话。':'只下载仓库中的会话，暂不上传本机历史。');
+  text('restoreLabel',merge?t('恢复并合并','Restore and merge'):t('仅恢复到本机','Restore to this device'));
+  text('modeHint',merge?t('确认后将上传授权范围内的加密会话。','Confirming will upload encrypted chats within your authorized scope.'):
+    t('只下载仓库中的会话，暂不上传本机历史。','Only download chats. Local history stays on this device.'));
 }
 $('mergeLocal').onchange=restoreMode;
 $('startRestore').onclick=()=>{
@@ -428,47 +529,47 @@ $('startRestore').onclick=()=>{
   $('restoreRemote').value=staged?current.repository.remote:!$('existingForm').hidden?$('remote').value.trim():'';
   $('restoreRemote').readOnly=staged;
   show('detectGitee',!staged);
-  text('addressHint',staged?'使用已保存的地址。要更换仓库，请先返回移除待启用地址。':'也可粘贴 Gitee、GitHub 或 GitLab.com 的仓库地址。请核对账号和仓库名。');
-  const scope=current.state==='uninitialized'||current.all_projects?'全部已授权项目':current.project_count+' 个授权项目';
-  text('mergeHint','扫描'+scope+(current.excluded_count?'（排除 '+current.excluded_count+' 个）':'')+'，将本机和仓库的会话合并。'+(current.state!=='uninitialized'?'若本机已有不同密钥的记录，请勾选合并，原资料库将保留备份。':''));
+  detectedAccount='';editedAddress=false;restoreHints();
   $('mergeLocal').checked=false;restoreMode();
   $('restoreForm').querySelector('.title').scrollIntoView({block:'nearest'});
   $(staged?'restorePassword':'restoreRemote').focus();
 };
 $('cancelRestore').onclick=()=>{render(current);$('startRestore').focus();};
 $('detectGitee').onclick=()=>{
-  call('account',{provider:'gitee'},'正在核对本机 Gitee 账号…',data=>{
+  call('account',{provider:'gitee'},t('正在核对本机 Gitee 账号…','Checking the Gitee account on this device…'),data=>{
     $('restoreRemote').value='https://gitee.com/'+data.account+'/ai-chat-history.git';
-    text('addressHint','已使用 Gitee 账号 '+data.account+' 填入默认地址。仓库名称不同时请修改。');
+    detectedAccount=data.account;editedAddress=false;restoreHints();
   });
 };
-$('restoreRemote').oninput=()=>text('addressHint','请核对账号和仓库名。请勿将 Git 凭据写入地址。');
+$('restoreRemote').oninput=()=>{editedAddress=true;restoreHints();};
 $('restoreNow').onclick=()=>{
   if(busy)return;
   const remote=$('restoreRemote').value.trim(),merge=$('mergeLocal').checked;
-  if(!remote){fail('请先填写仓库地址。');$('restoreRemote').focus();return;}
-  if(!$('restorePassword').value){fail('请输入恢复密码。');$('restorePassword').focus();return;}
+  if(!remote){fail(t('请先填写仓库地址。','Enter the repository URL first.'));$('restoreRemote').focus();return;}
+  if(!$('restorePassword').value){fail(t('请输入恢复密码。','Enter your recovery password.'));$('restorePassword').focus();return;}
   const request={remote,password:$('restorePassword').value,merge,confirm:true};
   clearSecrets();
-  call('restore',request,merge?'正在解锁密钥、恢复会话并合并本机历史…':'正在解锁密钥并下载会话，不会上传本机历史…',render);
+  call('restore',request,merge?t('正在解锁密钥、恢复会话并合并本机历史…','Unlocking your key, restoring chats and merging local history…'):t('正在解锁密钥并下载会话，不会上传本机历史…','Unlocking your key and downloading chats. Local history stays on this device…'),render);
 };
-function load(){return call('status',{},'正在读取本机状态…',render);}
+function load(){return call('status',{},t('正在读取本机状态…','Reading local status…'),data=>{
+  if(!data.language&&!current.state)applyLanguage({mode:'auto',effective:'zh'});
+  render(data);
+});}
 $('newTab').onclick=()=>tab(false);
 $('existingTab').onclick=()=>tab(true);
 document.querySelectorAll('[data-provider]').forEach(btn=>btn.onclick=()=>{
   provider=btn.dataset.provider;
   document.querySelectorAll('[data-provider]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
-  $('manual').href=providers[provider][1];text('manualText','去 '+providers[provider][0]+' 手动创建');
-  $('remote').placeholder='https://'+provider+'.com/用户名/ai-chat-history.git';
+  $('manual').href=providers[provider][1];providerLabels();
   show('error',false);
 });
 $('manual').onclick=e=>{if(busy)e.preventDefault();else tab(true);};
 $('account').onclick=()=>{
   const name=$('name').value.trim();
   if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(name)||/\.\.|\.$|\.git$/i.test(name)){
-    fail('仓库名应以英文字母或数字开头，只能包含字母、数字、点、短横线或下划线。请勿使用连续点或以点、.git 结尾。');$('name').focus();return;
+    fail(t('仓库名应以英文字母或数字开头，只能包含字母、数字、点、短横线或下划线。请勿使用连续点或以点、.git 结尾。','Start with a letter or digit. Use only English letters, numbers, periods, hyphens or underscores. Avoid consecutive periods and names ending in a period or .git.'));$('name').focus();return;
   }
-  call('account',{provider},'正在核对平台账号…',data=>{
+  call('account',{provider},t('正在核对平台账号…','Checking your account…'),data=>{
     preview={provider,name,account:data.account};
     text('chosenHost',providers[provider][0]);text('chosenAccount',data.account);
     text('previewUrl','https://'+provider+'.com/'+data.account+'/'+name);
@@ -478,36 +579,37 @@ $('account').onclick=()=>{
 $('back').onclick=()=>{preview=null;section('setup');tab(false);};
 $('create').onclick=()=>{
   if(!preview)return;
-  call('create',Object.assign({confirm:true},preview),'正在创建并验证私有仓库，请勿重复提交…',data=>{preview=null;render(data,true);});
+  call('create',Object.assign({confirm:true},preview),t('正在创建并验证私有仓库，请勿重复提交…','Creating and checking the private repository. Please wait…'),data=>{preview=null;render(data,true);});
 };
 $('connect').onclick=()=>{
   const remote=$('remote').value.trim();
-  if(!remote){fail('请填写仓库地址。');$('remote').focus();return;}
-  call('connect',{remote},'正在验证仓库地址和私有权限…',data=>{$('remote').value='';render(data);});
+  if(!remote){fail(t('请填写仓库地址。','Enter a repository URL.'));$('remote').focus();return;}
+  call('connect',{remote},t('正在验证仓库地址和私有权限…','Checking the URL and private repository permissions…'),data=>{$('remote').value='';render(data);});
 };
 $('discard').onclick=()=>{
-  if(confirm('仅移除本机待启用地址。远端仓库和会话都会保留，确定继续？'))
-    call('discard',{remote:current.repository.remote},'正在移除本机地址…',render);
+  if(confirm(t('仅移除本机待启用地址。远端仓库和会话都会保留，确定继续？','Remove the saved URL from this computer? The remote repository and chats will be kept.')))
+    call('discard',{remote:current.repository.remote},t('正在移除本机地址…','Removing the saved URL…'),render);
 };
 $('consent').onchange=()=>{$('enable').disabled=!$('consent').checked;};
 $('enable').onclick=()=>{
   if(!$('consent').checked)return;
-  call('enable',{remote:current.repository.remote,confirm:true},'正在验证私有权限、Git 内容和会话密钥…',data=>{render(data);toast('已启用同步');});
+  call('enable',{remote:current.repository.remote,confirm:true},t('正在验证私有权限、Git 内容和会话密钥…','Checking private access, Git contents and the archive key…'),data=>{render(data);toast(t('已启用同步','Sync enabled'));});
 };
 $('allowAll').onchange=()=>{$('initialize').disabled=!$('allowAll').checked;};
-$('initialize').onclick=()=>{if($('allowAll').checked)call('init',{all_projects:true},'正在建立本机资料库…',render);};
+$('initialize').onclick=()=>{if($('allowAll').checked)call('init',{all_projects:true},t('正在建立本机资料库…','Creating the local archive…'),render);};
 document.querySelectorAll('[data-copy]').forEach(btn=>btn.onclick=async()=>{
   const field=$(btn.dataset.copy);
-  try{await navigator.clipboard.writeText(field.value);toast('已复制地址');}
-  catch(e){field.focus();const sel=window.getSelection();sel.removeAllRanges();const range=document.createRange();range.selectNodeContents(field);sel.addRange(range);toast('已选中地址，请使用系统复制快捷键');}
+  try{await navigator.clipboard.writeText(field.value);toast(t('已复制地址','URL copied'));}
+  catch(e){field.focus();const sel=window.getSelection();sel.removeAllRanges();const range=document.createRange();range.selectNodeContents(field);sel.addRange(range);toast(t('已选中地址，请使用系统复制快捷键','URL selected. Use your system copy shortcut.'));}
 });
 $('reload').onclick=load;
-$('close').onclick=()=>call('close',{},'正在退出…',()=>{
-  section('loading');text('loading','已退出本机设置，可以关闭此标签页。');
+$('close').onclick=()=>call('close',{},t('正在退出…','Closing settings…'),()=>{
+  section('loading');text('loading',t('已退出本机设置，可以关闭此标签页。','Settings closed. You can close this tab.'));
   document.querySelector('.rail').hidden=true;document.querySelector('.intro').hidden=true;document.querySelector('.foot').hidden=true;
-  $('close').remove();
+  document.querySelector('.top-actions').remove();
   window.close();
 });
+applyLanguage({mode:'auto',effective:/^zh\b/i.test(navigator.language)?'zh':'en'});
 load();
 </script>
 </body></html>

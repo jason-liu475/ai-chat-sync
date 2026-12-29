@@ -170,9 +170,9 @@ fn takeout_activity_ignores_script_and_other_exports() {
 #[test]
 fn markdown_fences_and_python_compatible_id() {
     let tmp = tempfile::tempdir().unwrap();
-    fs::create_dir_all(tmp.path().join("doubao/房子")).unwrap();
+    fs::create_dir_all(tmp.path().join("doubao/house")).unwrap();
     fs::write(
-        tmp.path().join("doubao/房子/chat.txt"),
+        tmp.path().join("doubao/house/chat.txt"),
         "\u{feff}我：问🐱\r\n豆包：<think>omit</think>答",
     )
     .unwrap();
@@ -183,10 +183,10 @@ fn markdown_fences_and_python_compatible_id() {
     assert_eq!(texts(&sink.docs[0]), ["hello", "hi\n~~~\nUser: keep\n~~~"]);
     assert_eq!(sink.docs[0].source, "cursor");
     assert_eq!(texts(&sink.docs[1]), ["问🐱", "答"]);
-    assert_eq!(sink.docs[1].project, "房子");
+    assert_eq!(sink.docs[1].project, "house");
     assert_eq!(
         sink.docs[1].session_id,
-        "import-54c15ffcc4b46f6c60dcca00620c6fab68eb9244c062280a8784c8714bbafccd"
+        "import-cc7f1155d48294cf5ee50ab06c2add81e18e738e12f56ee9213ca3a2f81acfa2"
     );
 }
 

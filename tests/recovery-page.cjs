@@ -17,10 +17,17 @@ async function test() {
     : {state:name,repository:name==="local"?null:repository, sessions,
        pending:0, all_projects:true, project_count:1, excluded_count:0, interval:300};
   let current = state("configured", 26), enabled = false;
+  let locale = {mode:"auto",effective:"zh",system:"zh"}, rejectLanguage = false;
   const actions = [], errors = [];
   function reply(action, body) {
     actions.push(action);
-    if(action==="status") return current;
+    if(action==="status") return {...current,language:locale};
+    if(action==="language"){
+      assert.deepEqual(Object.keys(body),["mode"]);
+      assert(["auto","zh","en"].includes(body.mode));
+      if(rejectLanguage)return null;
+      return locale={...locale,mode:body.mode,effective:body.mode==="auto"?locale.system:body.mode};
+    }
     if(action==="account"){
       assert.deepEqual(body,{provider:"gitee"});
       return {account:"example-user"};
@@ -56,6 +63,12 @@ async function test() {
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     const $ = id => page.locator("#"+id);
+    const choose = async mode=>{
+      await $("language").selectOption(mode);
+      await page.waitForFunction(()=>!document.querySelector("#language").disabled);
+      assert.equal(await $("language").inputValue(),locale.mode);
+      assert.equal(await page.locator("html").getAttribute("lang"),locale.effective==="zh"?"zh-CN":"en");
+    };
     const capture = async name => {
       if(!process.env.UI_SNAPSHOTS) return;
       mkdirSync(process.env.UI_SNAPSHOTS,{recursive:true});
@@ -81,7 +94,8 @@ async function test() {
       const action=req.url().slice((url+"api/").length);
       try {
         const data=reply(action,req.postDataJSON());
-        return route.fulfill({json:data?{ok:true,data}:{ok:false,error:"恢复密码不正确，请重新输入。"}});
+        const error = action==="language"?"Unable to save language.":"恢复密码不正确，请重新输入。";
+        return route.fulfill({json:data?{ok:true,data}:{ok:false,error}});
       } catch {
         errors.push("unexpected request payload");
         return route.abort();
@@ -122,6 +136,28 @@ async function test() {
     await $("repeatPassword").fill(secret+"x");
     assert(await $("saveRecovery").isDisabled());
     await $("repeatPassword").fill(secret);
+    const start=actions.length;
+    await choose("en");
+    assert.match(await $("saveRecovery").innerText(),/Encrypt and save/);
+    assert.match(await $("repeatAdvice").innerText(),/Passwords match/);
+    assert.equal(await $("cancelPassword").innerText(),"Skip and continue");
+    assert.equal(await $("language").getAttribute("aria-label"),"Language");
+    assert.match(await $("newPassword").getAttribute("placeholder"),/Optional/);
+    assert.equal(await $("reload").getAttribute("title"),"Refresh status");
+    assert.equal(await page.title(),"Chat repository · AI Chat Sync");
+    assert(await $("newPassword").inputValue()===secret);
+    assert(await $("repeatPassword").inputValue()===secret);
+    assert(!(await page.content()).includes(secret));
+    assert(await $("saveRecovery").isEnabled());
+    rejectLanguage=true;
+    await choose("zh");
+    assert.equal(await $("error").innerText(),"Unable to save language.");
+    assert.equal(await $("language").inputValue(),"en");
+    assert(await $("saveRecovery").isEnabled());
+    rejectLanguage=false;
+    await choose("auto");
+    assert.equal(await $("repeatAdvice").innerText(),"两次输入一致。");
+    assert.deepEqual(actions.slice(start),["language","language","language"]);
     await $("saveRecovery").click();
     await $("recoveryReady").waitFor();
     await noLeak();
@@ -130,7 +166,7 @@ async function test() {
     await page.reload();
     await $("checkRecovery").click();
     await $("recoveryReady").waitFor();
-    assert.deepEqual(actions,["status","recovery-info","set-recovery","status","recovery-info"]);
+    assert.deepEqual(actions.filter(a=>a!=="language"),["status","recovery-info","set-recovery","status","recovery-info"]);
     current=state("uninitialized");
     await page.reload();
     await $("startRestore").waitFor();
@@ -144,7 +180,14 @@ async function test() {
     assert.match(await $("error").innerText(),/请输入恢复密码/);
     assert.equal(actions.length,requestsBeforeEmpty);
     await $("restorePassword").fill(secret);
+    await choose("en");
+    assert(await $("restorePassword").inputValue()===secret);
+    assert.equal(await $("restoreRemote").inputValue(),remote);
+    assert.match(await $("addressHint").innerText(),/example-user/);
     await $("cancelRestore").click();
+    assert.equal(await $("language").inputValue(),"en");
+    assert.equal(await $("startRestore").innerText(),"Restore from repository");
+    await choose("auto");
     await noLeak();
     await $("startRestore").click();
     await $("restoreRemote").fill(remote);
@@ -161,6 +204,11 @@ async function test() {
     assert.match(await $("restoreCounts").textContent(),/上传 0 条/);
     await noLeak();
     await $("consent").check();
+    await choose("en");
+    assert(await $("consent").isChecked());
+    assert(await $("enable").isEnabled());
+    assert.match(await $("restoreCounts").innerText(),/26 downloaded.*0 uploaded/);
+    await choose("zh");
     await $("enable").click();
     await $("connected").waitFor();
     current=state("staged");
@@ -179,6 +227,14 @@ async function test() {
     await $("mergeLocal").check();
     await fits();
     await capture("restore-mobile");
+    await page.setViewportSize({width:320,height:740});
+    await choose("en");
+    assert(await $("mergeLocal").isChecked());
+    assert.equal(await $("restoreNow").innerText(),"Restore and merge");
+    assert.equal(await $("restoreRemote").inputValue(),remote);
+    await fits();
+    await capture("restore-mobile-en");
+    await choose("auto");
     await $("restorePassword").fill(secret);
     await $("restoreNow").click();
     await $("restoreResult").waitFor();
@@ -188,9 +244,20 @@ async function test() {
     await noLeak();
     await page.setViewportSize({width:1300,height:900});
     await capture("merged");
+    locale={mode:"auto",effective:"en",system:"en"};
+    await page.reload();
+    await $("connected").waitFor();
+    assert.equal(await $("language").inputValue(),"auto");
+    assert.equal(await page.locator("html").getAttribute("lang"),"en");
+    assert.equal(await $("savedHeading").innerText(),"Chat repository URL");
+    assert.equal(await $("scope").innerText(),"all authorized projects");
+    assert.equal(await $("last").innerText(),"Never");
+    await choose("zh");
+    await choose("auto");
+    assert.equal(await $("savedHeading").innerText(),"Chat repository URL");
     assert.equal(actions.filter(a=>a==="restore").length,3);
     assert.deepEqual(errors,[]);
-    console.log("Recovery page passed: optional password setup, validation, backup, Gitee default, restore, retry, staged enable, merge, responsive layout");
+    console.log("Recovery page passed: optional password setup, backup, Gitee, restore, retry, merge, responsive layout, locale auto/manual, failed save, input preservation");
   } finally {
     await browser.close();
   }

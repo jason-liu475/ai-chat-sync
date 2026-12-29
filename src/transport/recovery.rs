@@ -11,12 +11,18 @@ impl GitStore {
         ensure!(
             self.head.as_ref().is_some_and(|head| !head.is_empty())
                 && self.entries.contains_key(VAULT),
-            "请先同步会话，在私有仓库建立加密归档。"
+            crate::i18n::tr(
+                "请先同步会话，在私有仓库建立加密归档。",
+                "Sync your conversations first to create an encrypted archive in the private repository."
+            )
         );
         let (auth, default) = self.authorization()?;
         ensure!(
             default == self.branch && default != BRANCH,
-            "默认分支异常或已变更，请核对仓库后重新同步。"
+            crate::i18n::tr(
+                "默认分支异常或已变更，请核对仓库后重新同步。",
+                "The default branch changed or is invalid. Check the repository and sync again."
+            )
         );
         Ok(auth)
     }
@@ -29,17 +35,29 @@ impl GitStore {
         let mut archive = None;
         let mut tip = None;
         for line in std::str::from_utf8(&refs)?.lines() {
-            let (oid, name) = line.split_once('\t').context("远端分支信息异常。")?;
-            ensure!(is_hex(oid, 40), "远端提交标识异常。");
+            let (oid, name) = line.split_once('\t').context(crate::i18n::tr(
+                "远端分支信息异常。",
+                "Invalid remote branch information.",
+            ))?;
+            ensure!(
+                is_hex(oid, 40),
+                crate::i18n::tr("远端提交标识异常。", "Invalid remote commit ID.")
+            );
             match name {
                 BRANCH if tip.is_none() => tip = Some(oid.to_owned()),
                 branch if branch == self.branch && archive.is_none() => archive = Some(oid),
-                _ => bail!("远端分支信息异常。"),
+                _ => bail!(crate::i18n::tr(
+                    "远端分支信息异常。",
+                    "Invalid remote branch information."
+                )),
             }
         }
         ensure!(
             archive == self.head.as_deref(),
-            "远端会话已更新，请刷新后重试。"
+            crate::i18n::tr(
+                "远端会话已更新，请刷新后重试。",
+                "Remote conversations changed. Refresh and try again."
+            )
         );
         Ok(tip)
     }
@@ -66,28 +84,44 @@ impl GitStore {
             )?;
             ensure!(
                 self.small(&["rev-parse", "--verify", CACHE])? == tip,
-                "恢复分支已变更，请刷新后重试。"
+                crate::i18n::tr(
+                    "恢复分支已变更，请刷新后重试。",
+                    "The recovery branch changed. Refresh and try again."
+                )
             );
         }
         // A shallow fetch masks parents in rev-list. Inspect the stored commit
         // header directly, and bound all object reads before parsing.
         let commit = run_timed(self.git(&["cat-file", "commit", &tip]), &[], 20, 4096)?;
-        let (headers, _) = std::str::from_utf8(&commit)?
-            .split_once("\n\n")
-            .context("恢复分支提交异常。")?;
+        let (headers, _) =
+            std::str::from_utf8(&commit)?
+                .split_once("\n\n")
+                .context(crate::i18n::tr(
+                    "恢复分支提交异常。",
+                    "Invalid recovery branch commit.",
+                ))?;
         ensure!(
             !headers.lines().any(|line| line.starts_with("parent ")),
-            "恢复分支必须为独立的根提交。"
+            crate::i18n::tr(
+                "恢复分支必须为独立的根提交。",
+                "The recovery branch must contain a single independent root commit."
+            )
         );
         let tree = run_timed(self.git(&["ls-tree", "-lz", &tip]), &[], 20, 512)?;
         let (info, path) = std::str::from_utf8(&tree)?
             .strip_suffix('\0')
             .and_then(|line| line.split_once('\t'))
-            .context("恢复分支目录异常。")?;
+            .context(crate::i18n::tr(
+                "恢复分支目录异常。",
+                "Invalid recovery branch directory.",
+            ))?;
         let mut fields = info.split_ascii_whitespace();
         ensure!(
             path == FILE && fields.next() == Some("100644") && fields.next() == Some("blob"),
-            "恢复分支包含非预期文件。"
+            crate::i18n::tr(
+                "恢复分支包含非预期文件。",
+                "The recovery branch contains unexpected files."
+            )
         );
         let oid = fields.next().unwrap_or("");
         let size = fields.next().and_then(|n| n.parse::<usize>().ok());
@@ -95,19 +129,31 @@ impl GitStore {
             is_hex(oid, 40)
                 && size.is_some_and(|n| (1..=LIMIT).contains(&n))
                 && fields.next().is_none(),
-            "恢复文件大小或格式异常。"
+            crate::i18n::tr(
+                "恢复文件大小或格式异常。",
+                "Invalid recovery file size or format."
+            )
         );
         let bytes = run_timed(self.git(&["cat-file", "blob", oid]), &[], 20, LIMIT)?;
-        ensure!(Some(bytes.len()) == size, "恢复文件不完整。");
+        ensure!(
+            Some(bytes.len()) == size,
+            crate::i18n::tr("恢复文件不完整。", "The recovery file is incomplete.")
+        );
         Ok(Some(bytes))
     }
 
     pub fn create_recovery(&self, bytes: &[u8]) -> Result<()> {
-        ensure!((1..=LIMIT).contains(&bytes.len()), "恢复文件大小无效。");
+        ensure!(
+            (1..=LIMIT).contains(&bytes.len()),
+            crate::i18n::tr("恢复文件大小无效。", "Invalid recovery file size.")
+        );
         let auth = self.recovery_auth()?;
         ensure!(
             self.recovery_tip(auth.as_ref())?.is_none(),
-            "仓库已设置恢复密码，不能覆盖。"
+            crate::i18n::tr(
+                "仓库已设置恢复密码，不能覆盖。",
+                "This repository already has a recovery password. It cannot be overwritten."
+            )
         );
         // This commit has no parent. A normal push cannot fast-forward over
         // another device's concurrent creation, even if both saw no branch.
@@ -123,10 +169,16 @@ impl GitStore {
             ],
             auth.as_ref(),
         )
-        .context("无法确认恢复文件是否创建成功，请先检查恢复状态。")?;
+        .context(crate::i18n::tr(
+            "无法确认恢复文件是否创建成功，请先检查恢复状态。",
+            "Could not confirm creation of the recovery file. Check backup status first.",
+        ))?;
         ensure!(
             self.read_recovery()?.as_deref() == Some(bytes),
-            "恢复文件回读不一致，请检查仓库。"
+            crate::i18n::tr(
+                "恢复文件回读不一致，请检查仓库。",
+                "The recovery file read back from the server did not match. Check the repository."
+            )
         );
         Ok(())
     }
@@ -220,7 +272,7 @@ mod tests {
             b.read_recovery()
                 .unwrap_err()
                 .to_string()
-                .contains("根提交")
+                .contains(crate::i18n::tr("根提交", "root commit"))
         );
         assert!(b.create_recovery(b"refuse overwrite").is_err());
         Ok(())

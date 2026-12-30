@@ -3,7 +3,7 @@ use crate::i18n::tr;
 use crate::{
     Session,
     config::Config,
-    index::{Meta, fold, maybe, session_count, state},
+    index::{Meta, fold, maybe, project_counts, session_count, state},
     vault::Vault,
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -42,16 +42,23 @@ fn data(db: &Connection, v: &Vault, name: &str, project: &str) -> Result<Session
     );
     Ok(doc)
 }
-fn snippet(text: &str, q: &str) -> Option<String> {
-    let norm = fold(text);
-    let pos = norm.find(q)?;
-    let index = norm[..pos].chars().count();
-    Some(
+fn snippet(text: &str, q: &str) -> Option<(usize, String)> {
+    let pos = fold(text).find(q)?;
+    // Lowercasing may expand one original character into several. read_session
+    // expects an offset in the original text, not a byte offset in the folded text.
+    let index = if text.is_ascii() {
+        pos
+    } else {
+        let mut bytes = 0;
         text.chars()
-            .skip(index.saturating_sub(64))
-            .take(224)
-            .collect(),
-    )
+            .take_while(|c| {
+                bytes += c.to_lowercase().map(char::len_utf8).sum::<usize>();
+                bytes <= pos
+            })
+            .count()
+    };
+    let start = index.saturating_sub(64);
+    Some((start, text.chars().skip(start).take(224).collect()))
 }
 fn page(d: Session, mut meta: Value, args: &Value) -> Value {
     let mut cursor = number(args, "offset", 0);
@@ -98,6 +105,11 @@ pub fn call(root: &Path, scope: Option<&str>, method: &str, args: &Value) -> Res
     let db = &db.transaction()?;
     let v = Vault::load(root)?;
     if method == "sync_status" {
+        if let Some(project) = scope {
+            // Scan details, timestamps and errors describe the entire archive.
+            let (sessions, pending) = project_counts(db, &cfg, project, &v)?;
+            return Ok(json!({"sessions":sessions,"pending":pending}));
+        }
         let scan = state(db, "scan")?
             .and_then(|s| serde_json::from_str::<Value>(&s).ok())
             .map(crate::archive::describe_scan);
@@ -105,7 +117,7 @@ pub fn call(root: &Path, scope: Option<&str>, method: &str, args: &Value) -> Res
             db.query_row("SELECT count(*) FROM docs WHERE pending=1", [], |r| {
                 r.get(0)
             })?;
-        let sessions = session_count(db, &cfg, scope, &v)?;
+        let sessions = session_count(db, &cfg, None, &v)?;
         return Ok(
             json!({"scan":scan,"sessions":sessions,"pending":pending,"last_scan":state(db,"last_scan")?,
             "last_remote":state(db,"last_remote")?,"last_attempt":state(db,"last_attempt")?,
@@ -231,9 +243,12 @@ pub fn call(root: &Path, scope: Option<&str>, method: &str, args: &Value) -> Res
         let mut item = serde_json::to_value(&m)?;
         item.as_object_mut().unwrap().remove("inbox");
         item["id"] = id.into();
-        if let Some((i, text)) = hit {
+        if let Some((i, (start, text))) = hit {
             item["message_index"] = i.into();
             item["match"] = text.into();
+            if args["include_match_offset"] == true {
+                item["match_char_offset"] = start.into();
+            }
         }
         if handoff {
             let d = if let Some(d) = doc {

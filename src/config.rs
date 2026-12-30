@@ -14,6 +14,9 @@ pub struct Config {
     // Provisioning and enabling background uploads are separate decisions.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub pending_remote: String,
+    // A download-only restore does not authorize scheduled imports on this device.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub download_only: bool,
     pub projects: Vec<String>,
     pub exclude: Vec<String>,
     pub sources: Vec<String>,
@@ -47,6 +50,10 @@ impl Config {
                 anyhow::anyhow!(tr("config.json 格式错误", "Invalid config.json format."))
             })?;
         res.validate()?;
+        // Older restores kept their bound Git mirror even if the pending URL was discarded.
+        // A fresh local archive and a newly staged repository do not have a mirror.
+        res.download_only =
+            res.remote.is_empty() && (res.download_only || root.join("mirror.git").try_exists()?);
         Ok(res)
     }
     pub fn validate(&mut self) -> Result<()> {
@@ -114,6 +121,7 @@ impl Config {
             device: hex::encode(random::<16>()?),
             remote,
             pending_remote: String::new(),
+            download_only: false,
             projects,
             exclude: vec![],
             sources,

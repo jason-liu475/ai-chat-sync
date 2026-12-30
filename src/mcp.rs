@@ -17,8 +17,8 @@ struct Tool {
 const TOOLS: [Tool; 5] = [
     Tool {
         name: "sync_status",
-        description_zh: "查看本地扫描、同步时间与错误，不触发同步。",
-        description_en: "Check local scan and sync times and errors without starting a sync.",
+        description_zh: "查看会话数和待同步数。未限定项目时还显示全库扫描、同步时间与错误。不会触发同步。",
+        description_en: "Show session and pending upload counts. Unscoped clients also see archive-wide scan details, sync times and errors. Does not start a sync.",
         fields: &[],
         required: &[],
         limit: (0, 0),

@@ -40,9 +40,10 @@ pub(super) fn install(ctx: &egui::Context) {
         return;
     };
     let mut fonts = FontDefinitions::default();
-    fonts
-        .font_data
-        .insert("system-cjk".to_owned(), Arc::new(FontData::from_owned(bytes)));
+    fonts.font_data.insert(
+        "system-cjk".to_owned(),
+        Arc::new(FontData::from_owned(bytes)),
+    );
     if let Some(list) = fonts.families.get_mut(&FontFamily::Proportional) {
         list.push("system-cjk".to_owned());
     }

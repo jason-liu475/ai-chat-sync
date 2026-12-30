@@ -76,6 +76,38 @@ fn language_requests_accept_only_the_mode_field() -> Result<()> {
 }
 
 #[test]
+fn restore_requires_explicit_confirmation_and_merge_choice() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    // Use a nonempty destination so even a regression can't reach the network.
+    fs::write(dir.path().join("keep.txt"), b"test")?;
+    for (confirm, merge, expected) in [
+        (
+            false,
+            json!(true),
+            crate::i18n::tr("请确认密码恢复操作", "Confirm the password"),
+        ),
+        (
+            true,
+            Value::Null,
+            crate::i18n::tr("请确认是否合并", "Choose whether to merge"),
+        ),
+        (
+            true,
+            json!("true"),
+            crate::i18n::tr("请确认是否合并", "Choose whether to merge"),
+        ),
+    ] {
+        let mut input = json!({"remote":URL,"password":"sample recovery phrase","confirm":confirm});
+        if !merge.is_null() {
+            input["merge"] = merge;
+        }
+        let error = request(dir.path(), "restore", input).unwrap_err();
+        assert!(error.to_string().contains(expected), "{error}");
+    }
+    Ok(())
+}
+
+#[test]
 fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let root = temp.path().join("db");
@@ -90,6 +122,7 @@ fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
     assert_eq!(mock.posts.get(), 0);
     let result = execute(&root, create(true), &mock)?;
     assert_eq!(result["state"], "staged");
+    assert_eq!(result["download_only"], false);
     assert_eq!(
         result["repository"]["web_url"],
         "https://gitee.com/user/ai-chat-history"
@@ -103,7 +136,8 @@ fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
     assert!(execute(&root, create(true), &mock).is_err());
     assert_eq!(mock.posts.get(), 1);
     assert!(Config::load(&root)?.remote.is_empty());
-    let scan = crate::archive::sync(&root, temp.path(), false, false)?;
+    let scan = crate::archive::sync(&root, temp.path(), false, true)?;
+    assert_eq!(scan["sessions"], 0);
     assert!(scan.get("sent").is_none() && !root.join("mirror.git").exists());
     assert!(execute(&root, enable(false), &mock).is_err());
     assert!(
@@ -141,6 +175,62 @@ fn creation_is_explicit_and_staged_until_enabled() -> Result<()> {
     assert_eq!(saved["future_setting"], 9);
     assert_eq!(saved["device"], orig["device"]);
     assert!(saved.get("pending_remote").is_none());
+    Ok(())
+}
+
+#[test]
+fn download_only_restore_blocks_automatic_import_until_enabled() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("archive");
+    // Match a previous version's restored archive without any new config fields.
+    let mut cfg = Config::new(String::new(), vec!["*".into()], vec![], 300)?;
+    cfg.pending_remote = URL.into();
+    cfg.init(&root, None)?;
+    index::connect(&root)?;
+    fs::create_dir(root.join("mirror.git"))?;
+    fs::write(root.join("mirror.git/aichat-remote"), URL)?;
+    let inbox = root.join("inbox/manual/demo");
+    fs::create_dir_all(&inbox)?;
+    fs::write(inbox.join("chat.txt"), "sample message")?;
+    let mock = Mock::default();
+    let timer = || crate::archive::sync(&root, dir.path(), false, true);
+    assert_eq!(status(&root)?["download_only"], true);
+    assert_eq!(timer()?["download_only"], true);
+    assert_eq!(status(&root)?["sessions"], 0);
+    assert!(status(&root)?["last_scan"].is_null());
+    let local = execute(&root, Command::Discard { remote: URL.into() }, &mock)?;
+    assert_eq!(local["state"], "local");
+    assert_eq!(local["download_only"], true);
+    assert_eq!(local["bound_remote"], URL);
+    assert_eq!(timer()?["download_only"], true);
+    assert!(execute(&root, create(true), &mock).is_err());
+    assert_eq!(mock.posts.get(), 0);
+    let connect = |url: &str| execute(&root, Command::Connect { remote: url.into() }, &mock);
+    assert!(connect("https://gitee.com/user/other.git").is_err());
+    assert_eq!(connect(URL)?["download_only"], true);
+    let manual = crate::archive::sync(&root, dir.path(), true, false)?;
+    assert_eq!(manual["sessions"], 1);
+    assert!(manual.get("sent").is_none());
+    assert_eq!(timer()?["download_only"], true);
+    assert!(execute(&root, enable(false), &mock).is_err());
+    let active = execute(&root, enable(true), &mock)?;
+    assert_eq!(active["download_only"], false);
+    assert_eq!(active["state"], "configured");
+    Ok(())
+}
+
+#[test]
+fn ordinary_local_archive_allows_scheduled_import() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("archive");
+    init(&root)?;
+    let inbox = root.join("inbox/manual/secret-project");
+    fs::create_dir_all(&inbox)?;
+    fs::write(inbox.join("chat.txt"), "local test")?;
+    assert_eq!(status(&root)?["download_only"], false);
+    let scan = crate::archive::sync(&root, dir.path(), false, true)?;
+    assert_eq!(scan["sessions"], 1);
+    assert!(scan.get("sent").is_none());
     Ok(())
 }
 

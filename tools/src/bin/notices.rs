@@ -1,5 +1,7 @@
 //! Collect third-party notices from verified, cached Cargo crates. Offline only.
+use ai_chat_sync_tools::{LockPackage, Lockfile, verify_inventory};
 use anyhow::{Context, Result, bail, ensure};
+use clap::Parser;
 use flate2::read::GzDecoder;
 use regex::Regex;
 use serde::Deserialize;
@@ -18,10 +20,11 @@ const HEADER: &str = r#"AI Chat Sync | Third-party notices
 This inventory covers crates in Cargo.lock for Windows, macOS and Linux.
 It also includes build dependencies and packages for other targets. An entry
 does not mean every binary uses the package or every optional component.
-The only omitted crate is r-efi 7.2.0, used by getrandom for UEFI only.
 
 Each entry gives the upstream package, version, license expression and
-references to files in the original package. Identical texts share a number.
+references to files in the original package. Where a crate includes no
+separate license text, see its Cargo.toml declaration and upstream source.
+Identical texts share a number.
 License alternatives and third-party terms apply to their own components.
 This document does not grant a license to AI Chat Sync itself.
 
@@ -34,22 +37,16 @@ SQLite is bundled through libsqlite3-sys. SQLCipher is not enabled.
 The Zstandard source tree includes alternative BSD and GPLv2 texts.
 ring includes notices for BoringSSL, fiat-crypto and once_cell.
 
-Generated offline by running cargo run --manifest-path tools/Cargo.toml --bin notices
+Generated with cargo run --offline --locked --manifest-path tools/Cargo.toml --bin notices
 after fetching the locked dependencies. This inventory covers the Cargo
 packages, not the compiler, platform SDKs or system runtime libraries.
 "#;
 
-#[derive(Deserialize)]
-struct Lockfile {
-    package: Vec<LockPackage>,
-}
-
-#[derive(Deserialize)]
-struct LockPackage {
-    name: String,
-    version: String,
-    source: Option<String>,
-    checksum: Option<String>,
+#[derive(Parser)]
+struct Args {
+    /// Compare against the tracked notices without writing to disk.
+    #[arg(long)]
+    check: bool,
 }
 
 #[derive(Deserialize)]
@@ -62,6 +59,7 @@ struct ManifestPackage {
     name: String,
     version: String,
     license: Option<String>,
+    repository: Option<String>,
     #[serde(rename = "license-file")]
     license_file: Option<String>,
 }
@@ -82,10 +80,19 @@ fn find_crate(cache: &Path, name: &str, version: &str, checksum: &str) -> Result
 
 fn normalize_text(raw: &[u8]) -> Result<String> {
     let s = std::str::from_utf8(raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(raw))?;
-    Ok(s.replace("\r\n", "\n").trim_matches('\n').to_owned())
+    let text = s
+        .lines()
+        .map(|line| line.trim_end_matches([' ', '\t']))
+        .collect::<Vec<_>>()
+        .join("\n");
+    Ok(text.trim_matches('\n').to_owned())
 }
 
-fn collect(cache: &Path, pkg: &LockPackage, notice_re: &Regex) -> Result<(String, BTreeMap<String, String>)> {
+fn collect(
+    cache: &Path,
+    pkg: &LockPackage,
+    notice_re: &Regex,
+) -> Result<(String, BTreeMap<String, String>)> {
     let prefix = format!("{}-{}", pkg.name, pkg.version);
     let checksum = pkg
         .checksum
@@ -117,7 +124,9 @@ fn collect(cache: &Path, pkg: &LockPackage, notice_re: &Regex) -> Result<(String
         }
         let mut buf = Vec::new();
         item.read_to_end(&mut buf)?;
-        if let Ok(text) = normalize_text(&buf) {
+        if let Ok(text) = normalize_text(&buf)
+            && !text.trim().is_empty()
+        {
             entries.insert(rel.to_owned(), text);
         }
     }
@@ -132,10 +141,7 @@ fn collect(cache: &Path, pkg: &LockPackage, notice_re: &Regex) -> Result<(String
     );
     let mut notices = BTreeMap::new();
     for (rel, body) in &entries {
-        if rel == "Cargo.toml"
-            || rel == "sqlite3/sqlite3.h"
-            || rel == "zstd/lib/common/xxhash.h"
-        {
+        if rel == "Cargo.toml" || rel == "sqlite3/sqlite3.h" || rel == "zstd/lib/common/xxhash.h" {
             continue;
         }
         let file_name = rel.rsplit('/').next().unwrap_or(rel);
@@ -149,31 +155,59 @@ fn collect(cache: &Path, pkg: &LockPackage, notice_re: &Regex) -> Result<(String
         && let Some(src) = entries.get("sqlite3/sqlite3.h")
     {
         ensure!(
-            src.chars().take(512).collect::<String>().contains("author disclaims copyright"),
+            src.chars()
+                .take(512)
+                .collect::<String>()
+                .contains("author disclaims copyright"),
             "review the bundled SQLite copyright statement"
         );
         let head = src.split("\n*******").next().unwrap_or(src);
-        notices.insert("sqlite3/sqlite3.h (opening statement)".into(), format!("{head}\n*/"));
+        notices.insert(
+            "sqlite3/sqlite3.h (opening statement)".into(),
+            format!("{head}\n*/"),
+        );
     }
     if pkg.name == "zstd-sys"
         && let Some(src) = entries.get("zstd/lib/common/xxhash.h")
     {
         let head = src.split("*/").next().unwrap_or(src);
-        notices.insert("zstd/lib/common/xxhash.h (opening notice)".into(), format!("{head}*/"));
+        notices.insert(
+            "zstd/lib/common/xxhash.h (opening notice)".into(),
+            format!("{head}*/"),
+        );
     }
-    ensure!(
-        !notices.is_empty() && notices.values().all(|v| !v.is_empty()),
-        "no valid notice for {prefix}"
-    );
+    if let Some(file) = &manifest.package.license_file {
+        ensure!(
+            notices.contains_key(file),
+            "missing declared license file {file} for {prefix}"
+        );
+    }
     let license_id = manifest
         .package
         .license
         .or(manifest.package.license_file)
         .context("missing license metadata")?;
+    // Some workspace crates ship only the SPDX declaration in Cargo.toml.
+    // Preserve that declaration and a verifiable upstream reference.
+    if notices.is_empty()
+        || notices
+            .keys()
+            .all(|p| p.to_ascii_lowercase().starts_with("authors"))
+    {
+        let upstream = manifest
+            .package
+            .repository
+            .unwrap_or_else(|| format!("https://crates.io/crates/{}/{}", pkg.name, pkg.version));
+        notices.insert(
+            "Cargo.toml (license declaration)".into(),
+            format!("Declared license: {license_id}\nUpstream: {upstream}"),
+        );
+    }
     Ok((license_id, notices))
 }
 
 fn main() -> Result<()> {
+    let args = Args::parse();
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .context("missing repo root")?;
@@ -190,7 +224,7 @@ fn main() -> Result<()> {
     let mut ordered_texts = Vec::<String>::new();
 
     for pkg in &lock.package {
-        if pkg.source.is_none() || (pkg.name == "r-efi" && pkg.version == "7.2.0") {
+        if pkg.source.is_none() {
             continue;
         }
         let (license_id, files) = collect(&cache, pkg, &notice_re)?;
@@ -233,7 +267,15 @@ fn main() -> Result<()> {
     );
 
     let out = root.join("THIRD-PARTY-NOTICES.txt");
-    fs::write(&out, result.as_bytes())?;
+    verify_inventory(&lock, &result)?;
+    if args.check {
+        ensure!(
+            fs::read_to_string(&out)?.replace("\r\n", "\n") == result,
+            "outdated THIRD-PARTY-NOTICES.txt, regenerate with the notices tool"
+        );
+    } else {
+        fs::write(&out, result.as_bytes())?;
+    }
     println!(
         "{}: {} different texts, {} bytes",
         out.file_name().unwrap().to_string_lossy(),
@@ -241,4 +283,17 @@ fn main() -> Result<()> {
         result.len()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalize_license_line_endings_preserves_indentation() {
+        assert_eq!(
+            normalize_text(b"\xef\xbb\xbf\r\n  title \r\n\t\r\n    terms\t\n").unwrap(),
+            "  title\n\n    terms"
+        );
+    }
 }

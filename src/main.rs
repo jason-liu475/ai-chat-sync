@@ -16,12 +16,42 @@ use std::{
 
 mod cli_language;
 
+const SETUP_COMMAND: &str = if cfg!(feature = "gui") {
+    "ai-chat-sync ui"
+} else {
+    "ai-chat-sync repo --help"
+};
+
+fn setup_help() -> String {
+    let setup = if cfg!(feature = "gui") {
+        tr("打开会话仓库向导", "Open the setup wizard")
+    } else {
+        tr("查看仓库配置命令", "View repository setup commands")
+    };
+    if i18n::is_zh() {
+        format!(
+            "用 {SETUP_COMMAND} {setup}，或用 ai-chat-sync repo show 查看地址。\n首次使用可运行 doctor 检查环境。初始化后，使用 sync --local-only 建立本机索引，再用 search、read 或 handoff 查询。\n用 language en、language zh 或 language auto 保存语言偏好。"
+        )
+    } else {
+        format!(
+            "{setup} with {SETUP_COMMAND} or check the saved address with ai-chat-sync repo show.\nRun doctor to check local sources. After init, run sync --local-only, then use search, read or handoff.\nSave a language preference with language en, language zh or language auto."
+        )
+    }
+}
+
+#[cfg(not(feature = "gui"))]
+fn headless_help() -> &'static str {
+    tr(
+        "当前为无界面命令行版本（CLI）。请使用 repo、sync、watch 或 search 命令，或下载桌面客户端版本。",
+        "This build is a headless CLI. Use repo, sync, watch or search commands, or download the desktop client build.",
+    )
+}
+
 #[derive(Parser)]
 #[command(
     version,
     about = tr("本机加密会话归档、私有 Git 同步与只读 MCP", "Encrypted local chat history, private Git sync and read-only MCP tools"),
-    after_help = tr("用 ai-chat-sync ui 打开会话仓库向导，或用 ai-chat-sync repo show 查看地址。\n首次使用可运行 doctor 检查环境。初始化后，使用 sync --local-only 建立本机索引，再用 search、read 或 handoff 查询。\n用 language en、language zh 或 language auto 保存界面和命令行语言。",
-        "Open the setup page with ai-chat-sync ui or check the saved address with ai-chat-sync repo show.\nRun doctor to check local sources. After init, run sync --local-only, then use search, read or handoff.\nSave a language for the CLI and setup page with language en, language zh or language auto.")
+    after_help = setup_help()
 )]
 struct Cli {
     #[arg(help = tr("资料库目录，默认为用户主目录下的 .ai-chat-sync", "Archive directory (defaults to .ai-chat-sync in your home directory)"))]
@@ -46,13 +76,15 @@ struct Service {
 }
 #[derive(Subcommand)]
 enum Action {
-    #[command(about = tr("查看或保存命令行和设置页的语言", "Show or save the language for the CLI and the setup page"))]
+    #[command(about = tr("查看或保存语言偏好", "Show or save the language preference"))]
     Language {
         #[arg(value_name = "auto|zh|en", help = tr("auto 跟随系统，zh 简体中文，en 英文。省略时查看当前设置", "Use auto for the system language, zh for Chinese or en for English. Omit to show the current setting"))]
         mode: Option<Mode>,
     },
-    #[command(about = tr("打开原生桌面客户端与系统托盘，后台自动定时同步", "Open the native desktop client with system tray and background scheduled sync"))]
+    #[cfg_attr(feature = "gui", command(about = tr("打开原生桌面客户端与系统托盘，后台自动定时同步", "Open the native desktop client with system tray and background scheduled sync")))]
+    #[cfg_attr(not(feature = "gui"), command(hide = true, about = headless_help()))]
     Ui {
+        #[cfg_attr(not(feature = "gui"), arg(hide = true))]
         #[arg(help = tr("启动后直接隐藏到系统托盘后台运行", "Start hidden in the system tray running background sync"))]
         #[arg(long)]
         minimized: bool,
@@ -260,10 +292,7 @@ fn run(args: Cli) -> Result<Option<Value>> {
             #[cfg(not(feature = "gui"))]
             {
                 let _ = minimized;
-                anyhow::bail!(tr(
-                    "当前为无界面命令行版本（CLI）。请使用 repo、sync、watch 或 search 命令，或下载桌面客户端版本。",
-                    "This build is a headless CLI. Use repo, sync, watch or search commands, or download the desktop client build."
-                ));
+                anyhow::bail!(headless_help());
             }
         }
         Action::Repo { action } => {
@@ -296,7 +325,7 @@ fn run(args: Cli) -> Result<Option<Value>> {
             cfg.init(&root, key_file.as_deref())?;
             index::connect(&root)?;
             json!({"root":root,"remote_configured":!cfg.remote.is_empty(),"sources":cfg.sources,
-                "repository":repository::details(&cfg)?,"setup":"ai-chat-sync ui"})
+                "repository":repository::details(&cfg)?,"setup":SETUP_COMMAND})
         }
         Action::ExportKey { out } => {
             backup(&root, &out)?;

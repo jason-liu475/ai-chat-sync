@@ -9,7 +9,7 @@
 **[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [全部版本](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
 
 - **本地使用 0 成本。** 断网也能归档和搜索，无需注册、订阅、购买模型 API 或租服务器。你使用的 AI 客户端和可选的 Git 托管服务各有自己的费用与额度。
-- **解压即用。** 一个 Rust 原生桌面客户端（含系统托盘与后台定时同步）和命令行工具，无需浏览器页面、Python、Node.js 或 Rust。
+- **解压即用。** 桌面版提供原生窗口和命令行，服务器版提供轻量命令行。运行时都无需安装 Python、Node.js 或 Rust。
 - **占用小，找得快。** Windows 实测，关闭后台扫描后 MCP 空闲占用约 9.8 MiB，在 1,000 条短会话中搜索一次约 261 毫秒。[查看测试方法](#性能实测)
 - **数据放在哪，由你决定。** 只在本机使用，或把加密会话同步到自己专用的 GitHub、Gitee、GitLab.com 私有仓库。
 
@@ -19,13 +19,15 @@
 |---|---|---|
 | Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x86.zip) | 双击 `ai-chat-sync.exe` |
 | macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-x64.tar.gz) | 双击 `ai-chat-sync-ui.command` |
-| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync ui` |
+| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync --help` |
 
-大多数 Windows 电脑选 x64。Mac 不确定芯片型号，直接选 Universal 通用版。设置页和命令行默认跟随系统语言。中文系统显示简体中文，其他系统显示英文。
+大多数 Windows 电脑选 x64。Mac 不确定芯片型号，直接选 Universal 通用版。桌面客户端和命令行默认跟随系统语言。中文系统显示简体中文，其他系统显示英文。
+
+本分支的桌面版使用原生窗口。上方链接仍指向使用浏览器设置页的 v0.6.0 发行版。本分支构建的 Linux **musl** 包只提供命令行和 MCP，使用原生窗口请选择 Linux **GNU** 桌面版并运行 `./ai-chat-sync ui`。
 
 ### 切换语言
 
-在设置页右上角选择 **跟随系统**、**简体中文** 或 **English**，同一台电脑上的命令行也会采用该选择。
+在桌面窗口右上角选择 **跟随系统**、**简体中文** 或 **English**，同一台电脑上的命令行也会采用该选择。
 
 | 需要的操作 | 命令 |
 |---|---|
@@ -34,7 +36,7 @@
 | 恢复跟随系统 | `ai-chat-sync language auto` |
 | 仅本次命令使用中文 | `ai-chat-sync --lang zh repo --help` |
 
-在解压目录中，Windows 请将命令名换成 `.\ai-chat-sync.exe`，macOS 和 Linux 使用 `./ai-chat-sync`。在终端切换后，刷新已打开的设置页即可。语言偏好按本机资料库单独保存，不随 Git 同步，不改动会话原文、项目名和 JSON 字段名。安装脚本也可以指定语言，例如 `.\setup.ps1 -Lang zh -Help` 或 `sh ./setup.sh --lang zh --help`。
+在解压目录中，Windows 请将命令名换成 `.\ai-chat-sync.exe`，macOS 和 Linux 使用 `./ai-chat-sync`。在终端切换后，点击“本机归档”旁的“刷新”即可。语言偏好按本机资料库单独保存，不随 Git 同步，不改动会话原文、项目名和 JSON 字段名。安装脚本也可以指定语言，例如 `.\setup.ps1 -Lang zh -Help` 或 `sh ./setup.sh --lang zh --help`。
 
 ### 搜索第一条会话
 
@@ -77,18 +79,13 @@ MCP 提供状态、项目、搜索、阅读和交接五个只读工具。默认�
 
 ## 换台电脑，怎么恢复和合并？
 
-1. **在第一台电脑上**打开设置页，选择“新建私有仓库”或“连接已有仓库”。核对地址、授权范围，启用同步后执行一次 `sync`。跨端同步需要 Git 和仓库访问权限。
+1. **在第一台电脑上**运行 `ai-chat-sync ui`，首次使用先初始化资料库，再选择“新建私有仓库”或“连接已有仓库”。核对地址、授权范围，勾选授权并启用同步。可同时勾选立即扫描并同步。跨端同步需要 Git 和仓库访问权限。
 2. **选一种换机方式。** 首次同步后可设置恢复密码，将加密后的密钥备份到私有仓库。也可以点“暂不设置，继续使用”，换机前再补设，或用 `export-key` 导出密钥并离线保管。
-3. **在新电脑上**授权 Git，选择“从仓库恢复”，输入仓库地址和恢复密码。默认仅下载。勾选“合并本机会话并启用双向同步”即可把新电脑已有的授权会话也合进来。使用离线密钥时，通过 `init --key-file` 导入。
+3. **在新电脑上**授权 Git，选择“换了电脑？从仓库恢复”或“从仓库恢复”，输入仓库地址和恢复密码。默认仅下载。勾选“合并本机会话并启用双向同步”即可把新电脑已有的授权会话也合进来。使用离线密钥时，通过 `init --key-file` 导入。
 
 相同记录只显示一次，内容有分歧时两份都保留。恢复的会话可在本工具或 MCP 中检索。原客户端的聊天侧栏不会自动新增记录，项目代码和未提交改动需要另外同步。
 
-<details>
-<summary>展开查看本机设置页</summary>
-
-![在本机新建私有仓库或从已有仓库恢复会话](docs/setup.png)
-
-</details>
+**Linux musl 和无图形界面的服务器**可通过 `repo --help` 查看建仓、连接和启用命令。先在原设备用 `export-key` 导出离线密钥，再在新设备用 `init --key-file` 结合原私有仓库地址初始化。`pull` 只下载，`sync` 双向合并，`watch` 定时同步。设置和使用恢复密码需要桌面版。
 
 ## 支持哪些 AI 软件？
 
@@ -119,4 +116,4 @@ MCP 提供状态、项目、搜索、阅读和交接五个只读工具。默认�
 
 [完整使用指南](docs/guide.zh-CN.md) · [反馈问题，请勿粘贴私人会话](https://github.com/jason-liu475/ai-chat-sync/issues) · [第三方许可](THIRD-PARTY-NOTICES.txt)
 
-自行编译需要 Rust 1.96 或更高版本及 C 编译工具链。运行 `cargo test --locked` 和 `cargo build --release --locked`，成品位于 `target/release/`。
+自行编译需要 Rust 1.96 或更高版本及 C 编译工具链。运行 `cargo test --locked` 和 `cargo build --release --locked`，成品位于 `target/release/`。Linux 桌面版所需系统依赖见[构建说明](docs/guide.zh-CN.md)。仅需命令行时，在测试和构建命令后加 `--no-default-features`。

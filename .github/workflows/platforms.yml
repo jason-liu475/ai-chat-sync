@@ -100,10 +100,21 @@ jobs:
         if: matrix.native && runner.os != 'Windows'
         run: sh tests/unix-install.sh "${{ env.BINARY }}"
 
+      - name: Test packaging tools and verify notices for all locked targets
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        run: |
+          cargo fetch --locked
+          cargo test --locked --manifest-path tools/Cargo.toml
+          cargo run --offline --locked --manifest-path tools/Cargo.toml --bin notices -- --check
+
       - name: Create a standalone package
         run: >-
           cargo run --locked --release --manifest-path tools/Cargo.toml --bin package --
           --target ${{ matrix.target }} --binary "${{ env.BINARY }}" --out dist
+
+      - name: Check the headless installer and help in the packaged archive
+        if: endsWith(matrix.target, '-musl')
+        run: sh tools/test-musl-package.sh dist/ai-chat-sync-*-musl.tar.gz
 
       - name: Keep the package as a temporary workflow artifact
         uses: actions/upload-artifact@v7

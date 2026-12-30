@@ -9,7 +9,7 @@ You worked out a fix with Cursor at the office. At home, you open Codex. **Ask w
 **[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [All downloads](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
 
 - **$0 to run locally.** Search offline without an account, API key, subscription or server. Your AI client and optional Git host have their own terms and limits.
-- **Unpack and run.** A native Rust desktop client with system tray and CLI. No Python, Node.js or browser page needed.
+- **Unpack and run.** Choose the Rust desktop app or a lightweight CLI for servers. Neither needs Python or Node.js.
 - **Light enough to leave running.** In a Windows test, the idle MCP process used 9.8 MiB with background scans off. A search across 1,000 short chats took 261 ms. [See the measurements](#performance).
 - **You decide what travels.** Keep everything on one computer, or sync encrypted conversations through a dedicated private GitHub, Gitee or GitLab.com repository.
 
@@ -19,13 +19,15 @@ You worked out a fix with Cursor at the office. At home, you open Codex. **Ask w
 |---|---|---|
 | Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x86.zip) | Double-click `ai-chat-sync.exe` |
 | macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-x64.tar.gz) | Double-click `ai-chat-sync-ui.command` |
-| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync ui` |
+| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync --help` |
 
-Most Windows PCs use x64. The Universal download works on both Intel and Apple silicon Macs. The setup page and CLI follow your system language. On Chinese systems they use Simplified Chinese. Other systems use English.
+Most Windows PCs use x64. The Universal download works on both Intel and Apple silicon Macs. The desktop app and CLI follow your system language. On Chinese systems they use Simplified Chinese. Other systems use English.
+
+On this branch, desktop builds open a native window. The v0.6.0 links above still point to the earlier release with a browser-based setup page. New Linux **musl** packages include the CLI and MCP server only. For the native Linux window, use a **GNU** desktop build with `./ai-chat-sync ui`.
 
 ### Switch languages
 
-Use the language menu in the top right of the setup page. Choose **System default**, **简体中文** or **English**. The choice also applies to the CLI on this device.
+Use the language menu in the top right of the desktop window. Choose **System default**, **简体中文** or **English**. The choice also applies to the CLI on this device.
 
 | What you want | Command |
 |---|---|
@@ -34,7 +36,7 @@ Use the language menu in the top right of the setup page. Choose **System defaul
 | Follow the system again | `ai-chat-sync language auto` |
 | Change one command only | `ai-chat-sync --lang en repo --help` |
 
-In the extracted folder, use `.\ai-chat-sync.exe` on Windows or `./ai-chat-sync` on macOS and Linux. Refresh an open setup page after changing the preference in a terminal. Language settings stay on this device, separately for each archive. They never change chat text, project names or JSON keys. For installer help in English, use `.\setup.ps1 -Lang en -Help` or `sh ./setup.sh --lang en --help`.
+In the extracted folder, use `.\ai-chat-sync.exe` on Windows or `./ai-chat-sync` on macOS and Linux. After changing the language in a terminal, click **Refresh** in **Local archive**. Language settings stay on this device, separately for each archive. They never change chat text, project names or JSON keys. For installer help in English, use `.\setup.ps1 -Lang en -Help` or `sh ./setup.sh --lang en --help`.
 
 ### Search your first archive
 
@@ -72,18 +74,13 @@ Five read-only MCP tools cover status, projects, search, reading and handoff. By
 
 ## Move to another computer
 
-1. **On the first computer**, open `ui` to launch the native desktop client (with system tray and background scheduled sync). Choose **New private repository** or **Connect existing repository**. Check the address and scope, enable sync (optionally syncing immediately in the same step). Git and credentials for the private repository are required.
+1. **On the first computer**, run `ai-chat-sync ui` and initialize an archive if needed. Choose **New private repository** or **Connect existing repository**. Check the address and scope, enable sync (optionally syncing immediately in the same step). Git and credentials for the private repository are required.
 2. **Choose a recovery method.** Set **Recovery password** to back up an encrypted copy of your key after the first sync. You can skip this and use `export-key` later. Store raw keys offline.
-3. **On the new computer**, authorize Git, then choose **Restore from repository** and enter the repository address and recovery password. The default is download only. Select **Merge local chats and enable two-way sync** to merge authorized local chats and enable two-way sync. With an offline key, use `init --key-file` instead.
+3. **On the new computer**, authorize Git, then choose **New computer? Restore** or **Restore from repository** and enter the repository address and recovery password. The default is download only. Select **Merge local chats and enable two-way sync** to merge authorized local chats and enable two-way sync. With an offline key, use `init --key-file` instead.
 
 Matching copies appear once. Diverging conversations keep both versions. Chat history is searchable here and via MCP. Source files, uncommitted edits and the original clients’ sidebars stay where they are.
 
-<details>
-<summary>Preview the local setup page</summary>
-
-![Local setup page with the private repository wizard and a restore option](docs/setup-en.png)
-
-</details>
+**Linux musl and headless servers** can create or connect repositories with `repo --help`. Use `export-key` on the first computer and `init --key-file` with the same private remote on a new one. Use `pull` to download, `sync` to merge changes and `watch` to sync on a schedule. Password setup and recovery require the desktop app.
 
 ## Which conversations can I find?
 
@@ -114,4 +111,4 @@ Intel Core i5-10400, 32 GiB RAM, 10 projects, 1,000 synthetic 2 KiB text files. 
 
 [Full guide in Chinese](docs/guide.zh-CN.md) · [Report an issue without private logs](https://github.com/jason-liu475/ai-chat-sync/issues) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
 
-To build from source, use Rust 1.96 or later and a C toolchain. Run `cargo test --locked` and `cargo build --release --locked`. The executable is in `target/release/`.
+To build from source, use Rust 1.96 or later and a C toolchain. Run `cargo test --locked` and `cargo build --release --locked`. The executable is in `target/release/`. On Linux, desktop builds need the system libraries listed in the [build guide](docs/guide.zh-CN.md). Append `--no-default-features` to the test and build commands for CLI-only builds.

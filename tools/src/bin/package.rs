@@ -1,4 +1,5 @@
 //! Pack one release, checking CPU, executable format, and (for musl) static linkage.
+use ai_chat_sync_tools::verify_inventory;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Parser;
 use flate2::{Compression, read::GzDecoder, write::GzEncoder};
@@ -60,8 +61,16 @@ fn cpu_label(triple: &str) -> Result<&'static str> {
     }
 }
 
-fn repository_launcher(label: &str) -> (&'static str, &'static [u8]) {
-    if label.starts_with("windows-") {
+fn package_entrypoint(label: &str) -> (&'static str, &'static [u8]) {
+    if label.ends_with("-musl") {
+        (
+            "CLI-ONLY.txt",
+            concat!(
+                "This static Linux build includes the CLI and MCP server. Run ./ai-chat-sync --help or ./ai-chat-sync repo --help.\n",
+                "Linux 静态版提供命令行和 MCP 服务。执行 ./ai-chat-sync --help 或 ./ai-chat-sync repo --help 查看用法。\n"
+            ).as_bytes()
+        )
+    } else if label.starts_with("windows-") {
         (
             "ai-chat-sync-ui.cmd",
             concat!(
@@ -119,7 +128,10 @@ fn inspect_mach(data: &[u8], cpu: &str) -> Result<(u32, u32)> {
     for _ in 0..count {
         let cmd = read_u32_le(data, pos)?;
         let length = read_u32_le(data, pos + 4)? as usize;
-        ensure!(8 <= length && length <= data.len().saturating_sub(pos), "invalid Mach-O command");
+        ensure!(
+            8 <= length && length <= data.len().saturating_sub(pos),
+            "invalid Mach-O command"
+        );
         if cmd == 0x32 {
             let platform = read_u32_le(data, pos + 8)?;
             ensure!(platform == 1, "expected macOS");
@@ -189,7 +201,10 @@ fn inspect_binary(target: &str, data: Vec<u8>, arm64: Option<&Path>) -> Result<(
         let fat = universal(&data, &fs::read(arm)?)?;
         return Ok(("macos-universal".into(), fat));
     }
-    ensure!(arm64.is_none(), "--arm64 is only for universal-apple-darwin");
+    ensure!(
+        arm64.is_none(),
+        "--arm64 is only for universal-apple-darwin"
+    );
     let cpu = cpu_label(target)?;
     if target.contains("-windows-") {
         let expected = match cpu {
@@ -265,7 +280,8 @@ fn main() -> Result<()> {
         .context("missing repo root")?;
     let version = read_version(root)?;
     let out = args.out.unwrap_or_else(|| root.join("dist"));
-    let (label, data) = inspect_binary(&args.target, fs::read(&args.binary)?, args.arm64.as_deref())?;
+    let (label, data) =
+        inspect_binary(&args.target, fs::read(&args.binary)?, args.arm64.as_deref())?;
     let is_win = label.starts_with("windows-");
     let exe_name = if is_win {
         format!("{NAME}.exe")
@@ -273,7 +289,8 @@ fn main() -> Result<()> {
         NAME.to_owned()
     };
     let script_name = if is_win { "setup.ps1" } else { "setup.sh" };
-    let (launcher_name, launcher_bytes) = repository_launcher(&label);
+    let (launcher_name, launcher_bytes) = package_entrypoint(&label);
+    let executable_launcher = !label.ends_with("-musl");
     let sha_hex = format!("{}\n", hex::encode(Sha256::digest(&data)));
 
     let mut files = BTreeMap::<String, Vec<u8>>::new();
@@ -281,20 +298,21 @@ fn main() -> Result<()> {
     files.insert(script_name.to_owned(), fs::read(root.join(script_name))?);
     files.insert(launcher_name.to_owned(), launcher_bytes.to_vec());
     files.insert("SHA256.txt".to_owned(), sha_hex.into_bytes());
+    let notices = fs::read_to_string(root.join("THIRD-PARTY-NOTICES.txt"))?;
+    let lock = toml::from_str(&fs::read_to_string(root.join("Cargo.lock"))?)?;
+    verify_inventory(&lock, &notices)?;
+    files.insert("THIRD-PARTY-NOTICES.txt".into(), notices.into_bytes());
     for doc in [
         "README.md",
         "README.zh-CN.md",
-        "THIRD-PARTY-NOTICES.txt",
         "docs/cover.svg",
-        "docs/setup.png",
-        "docs/setup-en.png",
         "docs/guide.zh-CN.md",
         "tools/benchmark.ps1",
     ] {
-        let path = root.join(doc);
-        if path.is_file() {
-            files.insert(doc.to_owned(), fs::read(path)?);
-        }
+        files.insert(
+            doc.to_owned(),
+            fs::read(root.join(doc)).with_context(|| format!("missing package file {doc}"))?,
+        );
     }
     ensure!(
         files.keys().all(|k| k.is_ascii()),
@@ -334,11 +352,16 @@ fn main() -> Result<()> {
         for (name, blob) in &files {
             let mut header = Header::new_gnu();
             header.set_size(blob.len() as u64);
-            header.set_mode(if name == &exe_name || name == script_name || name == launcher_name {
-                0o755
-            } else {
-                0o644
-            });
+            header.set_mode(
+                if name == &exe_name
+                    || name == script_name
+                    || (name == launcher_name && executable_launcher)
+                {
+                    0o755
+                } else {
+                    0o644
+                },
+            );
             header.set_cksum();
             builder.append_data(&mut header, name, Cursor::new(blob))?;
         }
@@ -353,7 +376,8 @@ fn main() -> Result<()> {
             let path = entry.path()?.to_string_lossy().replace('\\', "/");
             let mode = entry.header().mode()?;
             if path == launcher_name {
-                ensure!(mode & 0o777 == 0o755, "launcher must be executable");
+                let expected = if executable_launcher { 0o755 } else { 0o644 };
+                ensure!(mode & 0o777 == expected, "incorrect permissions for {path}");
             }
             let mut buf = Vec::new();
             entry.read_to_end(&mut buf)?;
@@ -374,4 +398,28 @@ fn main() -> Result<()> {
         hex::encode(Sha256::digest(&archive_bytes))
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn desktop_and_headless_packages_have_distinct_entrypoints() {
+        for cpu in ["x64", "arm64", "armv7", "x86"] {
+            let (file, bytes) = package_entrypoint(&format!("linux-{cpu}-musl"));
+            assert_eq!(file, "CLI-ONLY.txt");
+            let text = std::str::from_utf8(bytes).unwrap();
+            assert!(text.contains("repo --help") && !text.contains(" ui"));
+        }
+        for (label, suffix) in [
+            ("windows-arm64", "cmd"),
+            ("macos-universal", "command"),
+            ("linux-x64-gnu", "sh"),
+        ] {
+            let (file, bytes) = package_entrypoint(label);
+            assert_eq!(file, format!("ai-chat-sync-ui.{suffix}"));
+            assert!(std::str::from_utf8(bytes).unwrap().contains(" ui"));
+        }
+    }
 }

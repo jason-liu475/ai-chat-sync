@@ -194,6 +194,18 @@ fn no_link(path: &Path) -> Result<()> {
     Ok(())
 }
 
+pub(crate) fn bound_remote(root: &Path) -> Result<Option<String>> {
+    let mirror = root.join("mirror.git");
+    if !mirror.try_exists()? {
+        return Ok(None);
+    }
+    no_link(&mirror)?;
+    let marker = mirror.join("aichat-remote");
+    no_link(&marker)?;
+    let remote = fs::read_to_string(marker)?;
+    Ok(Some(transport::validate_remote(&remote)?))
+}
+
 fn copy_inbox(from: &Path, to: &Path, depth: usize) -> Result<()> {
     ensure!(
         depth < 32,
@@ -265,6 +277,29 @@ fn install(root: &Path, next: &Path, existing: bool) -> Result<Option<PathBuf>> 
     Ok(Some(backup))
 }
 
+fn restore_config(previous: Option<Config>, remote: &str, merge: bool) -> Result<Config> {
+    let mut cfg = if let Some(mut previous) = previous {
+        previous.device = hex::encode(random::<16>()?);
+        previous
+    } else {
+        Config::new(
+            String::new(),
+            vec!["*".to_string()],
+            SOURCES.map(String::from).to_vec(),
+            300,
+        )?
+    };
+    cfg.download_only = !merge;
+    cfg.pending_remote.clear();
+    if merge {
+        cfg.remote = remote.to_owned();
+    } else {
+        cfg.pending_remote = remote.to_owned();
+    }
+    cfg.validate()?;
+    Ok(cfg)
+}
+
 fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) -> Result<Value> {
     let parent = root.parent().context(crate::i18n::tr(
         "恢复目录无效",
@@ -294,7 +329,7 @@ fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) 
             )
         );
         ensure!(
-            !root.join("mirror.git").try_exists()?,
+            !cfg.download_only,
             crate::i18n::tr(
                 "此资料库已绑定归档，请直接启用同步或选择新目录。",
                 "This archive is already linked. Enable sync directly or choose a new directory."
@@ -336,24 +371,8 @@ fn restore(root: &Path, remote: &str, password: &str, merge: bool, home: &Path) 
     ))?;
     let key = envelope::open(password, &file, &git.read("vault.bin")?)?;
     let next = temp.path().join("new");
-    let mut cfg = if existed {
-        Config::load(root)?
-    } else {
-        Config::new(
-            String::new(),
-            vec!["*".to_string()],
-            SOURCES.map(String::from).to_vec(),
-            300,
-        )?
-    };
-    cfg.device = hex::encode(random::<16>()?);
-    cfg.pending_remote = String::new();
-    if merge {
-        cfg.remote = remote.to_string()
-    } else {
-        cfg.pending_remote = remote.to_string()
-    }
-    cfg.validate()?;
+    let previous = existed.then(|| Config::load(root)).transpose()?;
+    let cfg = restore_config(previous, remote, merge)?;
     cfg.init_with_key(&next, &key)?;
     let v = Vault::from_key(&key)?;
     drop(key);
@@ -442,5 +461,36 @@ fn existing_library_releases_its_own_handle_at_install() -> Result<()> {
     assert_eq!(Config::load(&backup)?.device, original);
     assert_eq!(Config::load(&root)?.device, fresh);
     lock(&root)?;
+    Ok(())
+}
+
+#[test]
+fn restore_config_defers_import_unless_merge_is_selected() -> Result<()> {
+    let dir = tempfile::tempdir()?;
+    let root = dir.path().join("archive");
+    let remote = "https://gitee.com/user/history.git";
+    let restored = restore_config(None, remote, false)?;
+    assert!(restored.remote.is_empty());
+    assert_eq!(restored.pending_remote, remote);
+    restored.init(&root, None)?;
+    // The choice must survive even if the Git cache is missing.
+    assert!(Config::load(&root)?.download_only);
+    assert_eq!(
+        archive::sync(&root, dir.path(), false, true)?["download_only"],
+        true
+    );
+    assert!(!root.join("history.db").exists());
+
+    let mut existing = Config::new(String::new(), vec!["demo".into()], vec![], 600)?;
+    existing.pending_remote = remote.to_owned();
+    existing.exclude.push("private".into());
+    let merged = restore_config(Some(existing), remote, true)?;
+    assert!(!merged.download_only);
+    assert!(merged.pending_remote.is_empty());
+    assert_eq!(merged.remote, remote);
+    assert_eq!(merged.projects, ["demo"]);
+    assert_eq!(merged.exclude, ["private"]);
+    assert!(merged.sources.is_empty());
+    assert_eq!(merged.interval, 600);
     Ok(())
 }

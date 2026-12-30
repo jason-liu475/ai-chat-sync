@@ -43,5 +43,7 @@ if ($Target.EndsWith('darwin')) {
     if ($BuildTests) { [Environment]::SetEnvironmentVariable("CFLAGS_$id",'-fsanitize-trap=undefined') }
 }
 $opts = @('--locked','--offline','-j',"$Jobs",'--target',$Target,'--quiet')
+# The static Linux packages deliberately exclude GTK and the desktop dependencies.
+if ($Target.Contains('-linux-musl')) { $opts += '--no-default-features' }
 if ($BuildTests) { cargo test --no-run @opts } else { cargo build --release @opts }
 exit $LASTEXITCODE

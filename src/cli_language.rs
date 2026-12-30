@@ -14,7 +14,7 @@ use std::{
 
 pub fn parse() -> Cli {
     let mut args: Vec<OsString> = std::env::args_os().collect();
-    if cfg!(windows) && args.len() == 1 {
+    if cfg!(all(windows, feature = "gui")) && args.len() == 1 {
         args.push("ui".into());
     }
     let mut root = None;

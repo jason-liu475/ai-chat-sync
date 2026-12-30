@@ -27,6 +27,27 @@ pub fn connect(root: &Path) -> Result<Connection> {
     ")?;
     Ok(db)
 }
+/// Count visible versions and local uploads in one project, without opening
+/// transcripts. Published and remote-only versions still count as sessions.
+pub(crate) fn project_counts(
+    db: &Connection,
+    cfg: &Config,
+    project: &str,
+    v: &Vault,
+) -> Result<(usize, usize)> {
+    if !cfg.allowed(project) {
+        return Ok((0, 0));
+    }
+    Ok(db.query_row(
+        "SELECT count(DISTINCT substr(c.name,39,64) || c.fp), count(d.name)
+         FROM catalog c LEFT JOIN docs d
+           ON d.name=c.name AND d.fingerprint=c.fp AND d.own=1 AND d.pending=1
+         WHERE c.project=? AND c.name NOT IN (SELECT name FROM quarantined)",
+        [v.digest(project.as_bytes())],
+        |row| Ok((row.get(0)?, row.get(1)?)),
+    )?)
+}
+
 /// Count the same visible versions as list_projects and search_sessions, without
 /// opening any transcript. Device copies share a session digest and fingerprint.
 pub fn session_count(
@@ -35,6 +56,9 @@ pub fn session_count(
     scope: Option<&str>,
     v: &Vault,
 ) -> Result<usize> {
+    if let Some(project) = scope {
+        return Ok(project_counts(db, cfg, project, v)?.0);
+    }
     // data/<32 hex device>/<64 hex session>.bin. The fixed-width ID starts
     // at SQLite character 39. Keep different edits of the same session visible.
     const COUNT: &str = "SELECT project, count(DISTINCT substr(name,39,64) || fp)
@@ -44,16 +68,12 @@ pub fn session_count(
     let excluded: HashSet<_> = cfg.exclude.iter().map(digest).collect();
     let allowed = (!cfg.projects.iter().any(|p| p == "*"))
         .then(|| cfg.projects.iter().map(digest).collect::<HashSet<_>>());
-    let scope = scope.map(|p| v.digest(p.as_bytes()));
     let mut query = db.prepare(COUNT)?;
     let mut rows = query.query([])?;
     let mut total = 0;
     while let Some(row) = rows.next()? {
         let project = row.get_ref(0)?.as_str()?;
-        if scope.as_deref().is_none_or(|s| s == project)
-            && allowed.as_ref().is_none_or(|set| set.contains(project))
-            && !excluded.contains(project)
-        {
+        if allowed.as_ref().is_none_or(|set| set.contains(project)) && !excluded.contains(project) {
             total += row.get::<_, usize>(1)?;
         }
     }
@@ -208,6 +228,11 @@ mod tests {
             };
             let fp = v.digest(&serde_json::to_vec(&doc)?);
             write_index(&db, &v, &name, &fp, &doc, &Meta::new(&doc, true))?;
+            let local = device == "a";
+            db.execute(
+                "INSERT INTO docs(name,fingerprint,own,pending) VALUES(?,?,?,?)",
+                params![name, fp, local, local && id != "2"],
+            )?;
             if id == "4" {
                 db.execute("INSERT INTO quarantined VALUES(?)", [&name])?;
             }
@@ -224,7 +249,27 @@ mod tests {
                 .sum();
             assert_eq!(listed, expected);
         }
+        let status = |project| {
+            crate::reader::call(
+                &root,
+                Some(project),
+                "sync_status",
+                &serde_json::Value::Null,
+            )
+        };
+        assert_eq!(status("相册")?["pending"], 1);
+        assert_eq!(status("其他")?["pending"], 1);
+        assert_eq!(
+            status("empty")?,
+            serde_json::json!({"sessions":0,"pending":0})
+        );
         cfg.exclude.push("其他".into());
+        // The MCP process may outlive its original project authorization.
+        std::fs::write(root.join("config.json"), serde_json::to_vec(&cfg)?)?;
+        assert_eq!(
+            status("其他")?,
+            serde_json::json!({"sessions":0,"pending":0})
+        );
         assert_eq!(session_count(&db, &cfg, None, &v)?, 3);
         assert_eq!(session_count(&db, &cfg, Some("其他"), &v)?, 0);
         cfg.projects = vec!["其他".into(), "相册".into()];

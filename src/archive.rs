@@ -596,6 +596,9 @@ fn run(root: &Path, home: Option<&Path>, offline: bool, scheduled: bool) -> Resu
         )));
     }
     let cfg = Config::load(root)?;
+    if scheduled && cfg.download_only {
+        return Ok(json!({"download_only": true}));
+    }
     let remote = !offline && !cfg.remote.is_empty();
     ensure!(
         home.is_some() || remote,

@@ -6,15 +6,15 @@
 
 首次启动默认跟随系统语言。Windows 读取用户界面语言，macOS 优先读取系统首选语言，Linux 依次检查 LC_ALL、LC_MESSAGES、LANGUAGE 和 LANG。中文环境使用简体中文，其他语言回退到英文。系统语言有变动时，重新启动应用以重新识别。
 
-在设置页右上角选“简体中文”“English”或“跟随系统”，也可在命令行运行 `ai-chat-sync language zh`、`ai-chat-sync language en`、`ai-chat-sync language auto`。运行 `ai-chat-sync language` 可以看到当前选择 `mode`、生效语言 `effective` 和检测结果 `system`。
+在桌面窗口右上角选“简体中文”“English”或“跟随系统”，也可在命令行运行 `ai-chat-sync language zh`、`ai-chat-sync language en`、`ai-chat-sync language auto`。运行 `ai-chat-sync language` 可以看到当前选择 `mode`、生效语言 `effective` 和检测结果 `system`。
 
-`--lang` 只对本次执行生效，例如 `ai-chat-sync --lang en ui`。不带临时覆盖时，在命令行修改语言后刷新设置页即可。MCP 客户端需要重启对应的服务进程才能更新工具说明。
+`--lang` 只对本次执行生效，例如 `ai-chat-sync --lang en repo --help`。不带临时覆盖时，在命令行修改语言后，点击桌面窗口“本机归档”旁的“刷新”。MCP 客户端需要重启对应的服务进程才能更新工具说明。
 
 语言偏好保存在资料库旁边的独立文件中，默认是 `~/.ai-chat-sync.language`。使用 `--root` 指定资料库时，文件名为资料库目录名加 `.language`，不放入同步仓库。首次初始化前也能选择语言。
 
 ## 打开会话仓库
 
-Windows 双击 `ai-chat-sync.exe` 或 `ai-chat-sync-ui.cmd`，Mac 双击 `ai-chat-sync-ui.command`，Linux 运行 `sh ./ai-chat-sync-ui.sh`。也可以用 `ai-chat-sync ui`。首次安装时，可给 Windows 安装命令追加 `-ConfigureGit`，给 Unix 安装命令追加 `--configure-git`。已安装的默认资料库可在 Windows 使用以下命令。
+桌面版可运行 `ai-chat-sync ui`。Windows 也可双击 `ai-chat-sync.exe` 或 `ai-chat-sync-ui.cmd`，Mac 双击 `ai-chat-sync-ui.command`，Linux GNU 桌面版运行 `sh ./ai-chat-sync-ui.sh`。安装后打开桌面客户端，可给 Windows 安装命令追加 `-ConfigureGit`，给 macOS 或 Linux GNU 桌面版追加 `--configure-git`。Linux musl 包只提供命令行和 MCP，使用 `./ai-chat-sync repo --help` 查看仓库命令。已安装的默认资料库可在 Windows 使用以下命令。
 
 ```powershell
 $cli = Join-Path $env:LOCALAPPDATA 'AIChatSync\bin\ai-chat-sync.exe'
@@ -22,13 +22,13 @@ $cli = Join-Path $env:LOCALAPPDATA 'AIChatSync\bin\ai-chat-sync.exe'
 & $cli repo show
 ```
 
-1. 在**第一台设备**选择“新建私有仓库”，再选 Gitee、GitHub 或 GitLab.com，填写名称。默认名称为 `ai-chat-history`。先核对当前个人账号与预计地址，再按“确认创建私有仓库”。需要读取账号和创建私有仓库的权限。程序只读取本机已有 Git 凭据或对应平台的环境变量，不在网页收集令牌。
-2. 如果只能手动建仓，点“去平台手动创建”，选择私有、空仓库。回到“连接已有仓库”，粘贴仓库网页地址、HTTPS 或 SSH 克隆地址，点击“验证并保存地址”。网络超时后请先在平台检查创建结果，避免重复提交。
-3. 验证通过后，页面分别显示**仓库网页地址**和 **Git 克隆地址**。可以复制、直接打开，也可随时重新启动页面或执行 `ai-chat-sync repo show` 离线查看。地址保存在本机 `config.json`，仅待启用时使用 `pending_remote` 字段。未启用前可移除本机待启用地址，远端仓库保持不变。
-4. 核对授权项目范围，勾选确认后按“验证并启用同步”。程序只读检查私有权限、Git 内容与已有密钥标记。检查成功后启用 `remote`。下一次运行 `sync` 或 MCP、watch 定时同步时，才会发送授权范围内的加密历史及新增会话。已启用的地址不会被向导覆盖。
+1. 在**第一台设备**确认项目范围、初始化本机资料库，选择“新建私有仓库”，再选 Gitee、GitHub 或 GitLab.com，填写名称。默认名称为 `ai-chat-history`。点击“核对创建账号”并检查当前账号与预计地址，再按“确认创建私有仓库”。需要读取账号和创建私有仓库的权限。程序只读取本机已有 Git 凭据或对应平台的环境变量，桌面窗口不接收令牌。
+2. 如需手动建仓，请在平台上创建空的私有仓库。在桌面客户端选择“连接已有仓库”，粘贴仓库网页地址、HTTPS 或 SSH 克隆地址，点击“验证并连接仓库”。检测到另一台设备的加密资料库时，按提示从仓库恢复。网络超时后请先在平台检查创建结果，避免重复提交。
+3. 验证通过后，窗口分别显示**仓库网页地址**和 **Git 克隆地址**。可以复制、直接打开，也可随时打开客户端或执行 `ai-chat-sync repo show` 离线查看。地址保存在本机 `config.json`，仅待启用时使用 `pending_remote` 字段。未启用前可移除本机待启用地址，远端仓库保持不变。
+4. 核对授权项目范围，勾选允许发送加密会话。选中“启用后立即扫描并同步一次”时，点击“验证并启用同步”并通过仓库检查后，会立即同步已授权范围内的会话。取消立即同步选项后，手动 `sync` 或后续定时同步仍可上传。已启用的地址不会被向导覆盖。
 5. **恢复密码可选**。归档、搜索和同步均可直接使用。如果打开了密码设置，留空后点击“暂不设置，继续使用”即可。跳过会清空输入，不会创建或更改仓库中的密钥备份。换机前可在原设备补设密码，也可导出离线密钥。
 
-桌面客户端不启动任何 HTTP 服务或浏览器页面，关闭窗口会隐藏到系统托盘并继续后台定时同步（托盘菜单可选“打开窗口”“立即同步”“退出”）。使用 `ui --minimized` 可启动后直接隐藏到托盘。无图形界面的 Linux musl 服务器版请使用下列命令行命令。自定义资料库需在命令中加上 `--root <archive-path>`。
+桌面客户端不启动本机 HTTP 服务。系统托盘可用时，关闭窗口会隐藏到托盘并继续定时同步，托盘菜单可选“打开窗口”“立即同步”“退出”。使用 `ui --minimized` 可启动后直接隐藏到托盘。托盘不可用时请保留窗口，或运行 `watch` 定时同步。Linux musl 服务器版请先运行 `ai-chat-sync init --project photos`，将 `photos` 换为获授权的项目名。已有资料库跳过初始化。下列命令在桌面版和服务器版均可执行。自定义资料库需在命令中加上 `--root <archive-path>`。
 
 ```text
 ai-chat-sync repo account --provider gitee
@@ -37,7 +37,7 @@ ai-chat-sync repo show
 ai-chat-sync repo enable https://gitee.com/your-name/ai-chat-history.git --confirm
 ```
 
-将 `your-name` 替换为查询到的真实账号。已有仓库可用 `ai-chat-sync repo connect 仓库地址` 代替前两条建仓命令。启用前可用 `ai-chat-sync repo discard 仓库地址` 移除待启用地址。通过 `init --remote` 或安装参数直接指定远端仍沿用原有行为，配置后下次同步即会使用它，不经过待启用步骤。
+将 `your-name` 替换为查询到的真实账号。`repo enable` 可选加 `--sync` 立即同步。已有空仓库可用 `ai-chat-sync repo connect <remote-url>` 代替前两条建仓命令。启用前可用 `ai-chat-sync repo discard <remote-url>` 移除待启用地址。已有历史的仓库请使用下方换机恢复步骤。通过 `init --remote` 或安装参数直接指定远端仍沿用原有行为，配置后下次同步即会使用它，不经过待启用步骤。
 
 ## 选择版本
 
@@ -45,7 +45,8 @@ ai-chat-sync repo enable https://gitee.com/your-name/ai-chat-history.git --confi
 |---|---|---|
 | Windows | `windows-x64`、`windows-x86`、`windows-arm64` | 常见 Intel/AMD 电脑选 x64。32 位系统选 x86。Arm 电脑选 arm64 |
 | macOS | `macos-universal`、`macos-x64`、`macos-arm64` | 优先通用包。单架构版本分别适合 Intel 和 Apple 芯片 |
-| Linux、WSL、容器、NAS | `linux-x64-musl`、`linux-arm64-musl`、`linux-x86-musl`、`linux-armv7-musl` | 运行 `uname -m`。x86_64 对应 x64，aarch64 对应 arm64，i686 对应 x86，armv7l 需硬浮点 ABI |
+| Linux GNU 桌面版 | `linux-x64-gnu`、`linux-arm64-gnu` | 需要图形环境和桌面运行库，支持原生窗口 |
+| Linux 命令行版、WSL、容器、NAS | `linux-x64-musl`、`linux-arm64-musl`、`linux-x86-musl`、`linux-armv7-musl` | 运行 `uname -m`。x86_64 对应 x64，aarch64 对应 arm64，i686 对应 x86，armv7l 需硬浮点 ABI |
 | 其他 Unix | 源码 | 需要目标系统支持 Rust、C 编译器和依赖库。BSD 可尝试原生构建，未列为已验证平台 |
 
 以实际生成的文件为准。macOS 编译目标为 Intel 10.12 和 Apple 芯片 11.0 起，最低系统版本字段不代表已逐版实测。安装包没有 Apple Developer ID 签名、公证或 Windows 商业签名。请核对来源和校验和，受管设备遵循组织的软件安装要求。可在目标机器从源码构建。Linux 的 musl 包为静态链接，不要求目标系统安装 musl。容器应把资料目录放在持久化存储，使用固定的非特权用户。
@@ -136,7 +137,7 @@ $cli = Join-Path $env:LOCALAPPDATA 'AIChatSync\bin\ai-chat-sync.exe'
 
 | 工具 | 用途 |
 |---|---|
-| sync_status | 最近扫描时间、错误、待发数量和远端状态 |
+| sync_status | 使用 `--project` 时仅返回该项目的会话数和待发数量。未限定项目时还显示全库扫描结果、同步时间、错误和远端状态。 |
 | list_projects | 可见项目和会话数 |
 | search_sessions | 中文或英文子串搜索，支持按项目和来源过滤 |
 | read_session | 读取单个会话，可用 next 的 offset 和 char_offset 继续 |
@@ -148,25 +149,25 @@ macOS 自启使用当前用户的 LaunchAgent。Linux 优先使用用户级 syst
 
 ## 使用恢复密码换电脑
 
-**首台设备**完成一次同步后，在会话仓库页面点击“设置恢复密码”，输入并确认独立密码，再点“加密并保存到仓库”。出现“仓库中已有加密密钥备份”后，点击“检查备份状态”可以再次访问仓库核对。密码须至少 15 个字符，最多 256 个 UTF-8 字节，不能用相同字符重复或在开头、结尾留空格。建议用密码管理器生成并保存长随机密码。请勿使用 Gitee 的登录密码或令牌。
+**首台设备**完成一次同步后，在桌面客户端点击“设置恢复密码”，输入并确认独立密码，再点“加密并保存到仓库”。出现“仓库中已有加密密钥备份”后，点击“检查恢复备份”可以再次访问仓库核对。密码须至少 15 个字符，最多 256 个 UTF-8 字节，不能用相同字符重复或在开头、结尾留空格。建议用密码管理器生成并保存长随机密码。请勿使用 Gitee 的登录密码或令牌。
 
-**新电脑**需要 Git 及能访问仓库的本机凭据。浏览器中登录了 Gitee 并不保证 Git 能使用该账号。可使用 Git 凭据管理器中的 HTTPS API 凭据，或在启动进程的环境中配置 GITEE_TOKEN、GITHUB_TOKEN 或 GITLAB_TOKEN。页面不接收 Git 令牌。
+**新电脑**需要 Git 及能访问仓库的本机凭据。浏览器中登录了 Gitee 并不保证 Git 能使用该账号。可使用 Git 凭据管理器中的 HTTPS API 凭据，或在启动进程的环境中配置 GITEE_TOKEN、GITHUB_TOKEN 或 GITLAB_TOKEN。桌面客户端不接收 Git 令牌。
 
-1. 解压同版本安装包，直接打开会话仓库页面。Windows 双击 `ai-chat-sync-ui.cmd`，Mac 双击 `ai-chat-sync-ui.command`，Linux 运行 `sh ./ai-chat-sync-ui.sh`。也可从终端执行 `ai-chat-sync ui`。在首次恢复之前无需生成新密钥。
-2. 点击“从仓库恢复”。Gitee 用户可用“用 Gitee 账号填入默认地址”，核实仓库地址。其他平台或自定义名称直接粘贴 Git 地址。输入恢复密码。
+1. 解压桌面版安装包，运行 `ai-chat-sync ui`。首次恢复之前无需生成新密钥。无图形界面的 Linux musl 版请使用下方离线密钥方式。
+2. 点击“换了电脑？从仓库恢复”或“从仓库恢复”。Gitee 用户可用“用 Gitee 账号填入默认地址”，核实仓库地址。其他平台或自定义名称直接粘贴 Git 地址。输入恢复密码。
 3. 默认“仅恢复到本机”只下载，不上传。完成后仓库处于待启用状态，可以立即查阅历史。要上传本机数据，核对授权范围后启用同步。
 4. 勾选“合并本机会话并启用双向同步”则会恢复历史、扫描已授权项目并立即进行一次双向同步。原有本机库的范围与来源沿用，空白设备默认全部授权项目。已有不同密钥的本地历史时必须选择合并，未发布且仍获授权的旧归档会在本机重新加密，原目录保存在同级的 `.before-restore-*` 备份目录中。请妥善保管，确认恢复前不要删除。已经绑定远端或已配置好同步的设备请直接使用现有资料库。
-5. 后续持续自动同步需要 MCP 客户端运行或启用 `watch`。已恢复的电脑可在安装包目录执行 `.\setup.ps1 -Client Codex -AutoStart` 或 `sh ./setup.sh --client codex --autostart`，然后重启客户端。安装完成后有登录项的用户下次登录会启动后台同步。
+5. 保持桌面客户端运行即可定时同步。也可以通过 MCP 或 `watch` 同步。已恢复的电脑可在安装包目录执行 `.\setup.ps1 -Client Codex -AutoStart` 或 `sh ./setup.sh --client codex --autostart`，然后重启客户端。安装完成后有登录项的用户下次登录会启动后台同步。
 
 ### 密码与密钥的保护
 
-密码仅经本机临时设置页传给程序。不通过命令行参数、URL 或 Git 提交密码。程序用 Argon2id v1.3 和随机盐在本机派生包装密钥，再用 AES-256-GCM 加密原资料库的 32 字节主密钥，并验证与仓库标记的绑定。Argon2id 参数按 [RFC 9106 第 7.4 节](https://www.rfc-editor.org/rfc/rfc9106.html#section-7.4) 的第二组配置选取，64 MiB、3 次迭代、4 条通道。只在设置密码和恢复时执行，日常同步复用本机密钥。
+恢复密码只在原生客户端内输入和处理。不通过命令行参数、URL 或 Git 提交密码。程序用 Argon2id v1.3 和随机盐在本机派生包装密钥，再用 AES-256-GCM 加密原资料库的 32 字节主密钥，并验证与仓库标记的绑定。Argon2id 参数按 [RFC 9106 第 7.4 节](https://www.rfc-editor.org/rfc/rfc9106.html#section-7.4) 的第二组配置选取，64 MiB、3 次迭代、4 条通道。只在设置密码和恢复时执行，日常同步复用本机密钥。
 
 专用分支 `ai-chat-recovery-v1` 仅保存一个 `recovery.bin`，与会话默认分支分开。旧版仍能同步默认分支。请勿合并或删除恢复分支，迁移仓库时也要迁移此分支。设置密码不会重新上传全部历史。当前版本只支持首次设置，拒绝覆盖已有密码备份，不提供在线密码重置。仓库副本可能被离线试猜，必须使用高强度、独立密码。如果忘记恢复密码，只要仍有可用的已解锁设备，仍可在该设备导出离线密钥。如果所有设备、密钥备份和恢复密码同时丢失，无法恢复。
 
 ## 可选方式：离线恢复密钥文件
 
-准备好首台电脑、已登录同一个 Git 平台的另一台电脑、受保护的离线介质。打开首台电脑的“会话仓库”页面，复制 Git 克隆地址。仓库登录负责访问，离线恢复密钥负责解密，两者缺一不可。请保留至少一份可靠的离线备份。
+准备好首台电脑、已登录同一个 Git 平台的另一台电脑、受保护的离线介质。运行 `ai-chat-sync repo show`，复制首台电脑的 Git 克隆地址。仓库登录负责访问，离线恢复密钥负责解密，两者缺一不可。请保留至少一份可靠的离线备份。
 
 ### 首台电脑
 
@@ -215,7 +216,7 @@ cli="$HOME/.local/bin/ai-chat-sync"
 1. 创建一个专用的空私有仓库。支持 `https://gitee.com/owner/repo.git`、`git@github.com:owner/repo.git`、`https://gitlab.com/group/subgroup/repo.git` 等 HTTPS 和 SSH 地址。允许初始化 README.md、.gitignore、LICENSE。不可与业务代码混用。
 2. 根据实际平台设置 `GITEE_TOKEN`、`GITHUB_TOKEN` 或 `GITLAB_TOKEN`，也可使用 Git 凭据管理器中的对应 HTTPS 凭据。要求能读取平台仓库元数据，且 Git 能向默认分支推送。按需指定 `GITEE_USERNAME`、`GITHUB_USERNAME` 或 `GITLAB_USERNAME`。SSH 仍需平台 API 凭据以验证私有状态，并需要本机已经信任该主机的 SSH 指纹。不要把令牌写进仓库 URL、聊天、配置文件或启动脚本。仅在终端设置的变量通常不被桌面客户端继承。
 3. 用下面的命令将原始主密钥备份到**受保护的离线介质**。目标目录须存在。不要把恢复密钥放入任何 Git 仓库、云盘或收件箱。Windows 使用 DPAPI 保护当前用户的本地密钥。换设备可通过上文的恢复密码解锁，也可使用导出的离线密钥。
-4. 已在本机安装时，先检查 `projects`、`aliases`、`exclude` 和 `sources`，确认允许上传后在会话仓库页面启用同步。执行 `sync` 或等待下次同步。配置远端后会发送已有的允许范围内的待发记录。查询 `status` 的 last_remote 检查远端是否成功。
+4. 已在本机安装时，先检查 `projects`、`aliases`、`exclude` 和 `sources`，确认允许上传后在桌面客户端或用 `repo enable` 启用同步。执行 `sync` 或等待下次同步。配置远端后会发送已有的允许范围内的待发记录。查询 `status` 的 last_remote 检查远端是否成功。
 5. 若选择使用离线文件，其他电脑安装时用同一仓库和该离线密钥。不要跨机器复制 config.json、vault.key、数据库或整个缓存目录。每台设备需要自己的设备 ID。
 
 ```powershell
@@ -249,6 +250,8 @@ sh ./setup.sh --all-projects --client codex --remote 'https://gitee.com/your-nam
 
 源码包中的 `.github/workflows/platforms.yml` 是可选的手动构建工作流。执行时必须以本项目为仓库根目录。它只构建源码和测试合成数据，不需要提供资料库、密钥或远端令牌。本地打包与第三方许可收集均已改为纯 Rust 工具（`tools/Cargo.toml`），无需 Python。示例为 `cargo run --release --locked --manifest-path tools/Cargo.toml --bin package -- --target x86_64-pc-windows-msvc --binary target/release/ai-chat-sync.exe --out dist`。从 Windows 交叉编译 Unix 时可选用 `tools/cross.ps1`，先运行 `rustup target add 目标三元组` 和 `cargo fetch --locked --target 目标三元组`，再用独立 PowerShell 7 进程执行 `pwsh -File tools/cross.ps1 -Target 目标三元组 -Zig 完整的zig.exe路径`。测试工具链为 Zig 0.15.2。
 
-无界面的 Linux `musl` 静态版请追加 `--no-default-features` 编译（关闭 `gui` feature）。
+Linux GNU 桌面版在 Ubuntu 上需安装 `pkg-config libgtk-3-dev libayatana-appindicator3-dev libxdo-dev libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev`。无界面的 Linux `musl` 静态版请在测试、构建时追加 `--no-default-features`。`tools/cross.ps1` 对所有 Linux musl 目标自动使用该选项。静态包中的 `CLI-ONLY.txt` 标明该版本提供命令行和 MCP。
+
+升级依赖后运行 `cargo fetch --locked` 及 `cargo fetch --locked --manifest-path tools/Cargo.toml`。使用 `cargo run --locked --offline --manifest-path tools/Cargo.toml --bin notices` 生成第三方清单，追加 `-- --check` 只校验。打包前会逐项核对主项目锁文件中的依赖名和版本。未附带独立许可文本的依赖，清单列出其 `Cargo.toml` 许可声明和上游来源。运行 `cargo test --locked --manifest-path tools/Cargo.toml` 验证工具。在对应架构的 Linux 系统上运行 `sh tools/test-musl-package.sh dist/ai-chat-sync-*-musl.tar.gz` 检查单个静态包。
 
 升级前停止旧版定时进程，关闭占用旧程序的客户端并备份。已有 Rust 资料库可不带初始化选项运行 `.\setup.ps1`。Rust 沿用 v1 数据格式和密钥。不要同时运行新旧版同步程序。

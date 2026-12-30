@@ -78,15 +78,20 @@ pub(crate) fn status(root: &Path) -> Result<Value> {
     } else {
         "local"
     };
-    Ok(json!({
+    let mut out = json!({
         "state":state, "repository":details(&cfg)?,
+        "download_only":cfg.download_only,
         "recovery_enabled":crate::recovery::known(root,&cfg),
         "sessions":stats["sessions"],"pending":stats["pending"],
         "last_remote":stats["last_remote"],"last_scan":stats["last_scan"],
         "sync_error":stats["error"].as_str().is_some_and(|s|!s.is_empty()),
         "interval":cfg.interval, "all_projects":cfg.projects.iter().any(|s|s=="*"),
         "project_count":cfg.projects.len(), "excluded_count":cfg.exclude.len()
-    }))
+    });
+    if cfg.download_only && cfg.pending_remote.is_empty() {
+        out["bound_remote"] = json!(crate::recovery::bound_remote(root).ok().flatten());
+    }
+    Ok(out)
 }
 
 trait Provider {
@@ -153,16 +158,20 @@ fn persist(root: &Path, original: &str, cfg: &Config) -> Result<()> {
     let path = root.join("config.json");
     // Preserve fields added by a newer build or maintained by the owner.
     let mut raw: Value = serde_json::from_str(original.trim_start_matches('\u{feff}'))?;
-    raw["remote"] = json!(cfg.remote);
-    if cfg.pending_remote.is_empty() {
-        raw.as_object_mut()
-            .context(crate::i18n::tr(
-                "配置格式无效",
-                "Invalid configuration format.",
-            ))?
-            .remove("pending_remote");
+    let fields = raw.as_object_mut().context(crate::i18n::tr(
+        "配置格式无效",
+        "Invalid configuration format.",
+    ))?;
+    fields.insert("remote".into(), json!(cfg.remote));
+    if cfg.download_only {
+        fields.insert("download_only".into(), json!(true));
     } else {
-        raw["pending_remote"] = json!(cfg.pending_remote);
+        fields.remove("download_only");
+    }
+    if cfg.pending_remote.is_empty() {
+        fields.remove("pending_remote");
+    } else {
+        fields.insert("pending_remote".into(), json!(cfg.pending_remote));
     }
     let mut file = tempfile::NamedTempFile::new_in(root)?;
     serde_json::to_writer_pretty(&mut file, &raw)?;
@@ -181,6 +190,17 @@ fn persist(root: &Path, original: &str, cfg: &Config) -> Result<()> {
             "Could not save local settings. Check directory permissions."
         ))
     })?;
+    Ok(())
+}
+
+fn check_binding(root: &Path, remote: &str) -> Result<()> {
+    ensure!(
+        crate::recovery::bound_remote(root)?.is_none_or(|bound| bound == remote),
+        crate::i18n::tr(
+            "本机已绑定其他仓库，请改用独立资料库。",
+            "This archive is already linked to a different repository. Use a separate archive."
+        )
+    );
     Ok(())
 }
 
@@ -244,6 +264,7 @@ fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
             cfg.pending_remote = match action {
                 Command::Connect { remote } => {
                     let remote = transport::validate_remote(remote.trim())?;
+                    check_binding(root, &remote)?;
                     api.verify(&remote)?;
                     remote_check = Some(api.inspect(root, &remote)?);
                     remote
@@ -254,6 +275,13 @@ fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
                     account,
                     ..
                 } => {
+                    ensure!(
+                        !cfg.download_only,
+                        crate::i18n::tr(
+                            "此资料库已经从仓库恢复。请重新连接原仓库，或在独立资料库中新建仓库。",
+                            "This archive was restored. Reconnect the original repository or create one in a separate archive."
+                        )
+                    );
                     created = true;
                     api.create(&provider, name.trim(), account.trim())?
                 }
@@ -270,16 +298,10 @@ fn execute(root: &Path, action: Command, api: &impl Provider) -> Result<Value> {
                 )
             );
             if matches!(action, Command::Enable { .. }) {
-                let bound = root.join("mirror.git/aichat-remote");
-                ensure!(
-                    !bound.try_exists()? || fs::read_to_string(bound)? == remote,
-                    crate::i18n::tr(
-                        "本机已绑定其他仓库，请改用独立资料库。",
-                        "This archive is already linked to a different repository. Use a separate archive."
-                    )
-                );
+                check_binding(root, &remote)?;
                 api.check_contents(root, &remote)?;
                 cfg.remote = remote;
+                cfg.download_only = false;
             }
             cfg.pending_remote.clear();
         }

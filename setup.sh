@@ -46,6 +46,9 @@ select_language() {
     done
 }
 select_language "$@"
+base=$(cd -P "$(dirname "$0")" && pwd -P)
+desktop=yes
+if [ -f "$base/CLI-ONLY.txt" ]; then desktop=no; fi
 
 usage() {
     if [ "$language" = en ]; then
@@ -91,7 +94,7 @@ USAGE
   --root DIR          本机资料库，默认 ~/.ai-chat-sync
   --install-only      只安装命令行，不初始化或扫描
   --preview-only      生成配置后退出，不扫描、不注册、不设自启
-  --configure-git     安装或升级后打开会话仓库页面，新建或连接私有仓库
+  --configure-git     安装或升级后打开桌面客户端，新建或连接私有仓库
   --client NAME       manual（默认）、codex、claude、both
   --autostart         注册用户登录自启，需 macOS 或 Linux 用户级 systemd
 
@@ -140,12 +143,21 @@ while [ "$left" -gt 0 ]; do
     shift
     left=$((left - 1))
     case $opt in
-        --help|-h) usage; exit 0 ;;
+        --help|-h)
+            if [ "$desktop" = yes ]; then
+                usage
+            else
+                usage | sed '/--configure-git/d'
+                say '命令行版请运行 ai-chat-sync repo --help 查看仓库操作。' 'CLI package. Run ai-chat-sync repo --help for repository commands.'
+            fi
+            exit 0 ;;
         --lang) shift; left=$((left - 1)) ;;
         --lang=*) ;;
         --preview-only) preview=yes ;;
         --install-only) install_only=yes ;;
-        --configure-git) configure_git=yes ;;
+        --configure-git)
+            [ "$desktop" = yes ] || die '此命令行包不支持 --configure-git。请省略该选项，安装后运行 ai-chat-sync repo --help。' 'This CLI package does not support --configure-git. Omit it, then run ai-chat-sync repo --help after installation.'
+            configure_git=yes ;;
         --autostart|--auto-start) autostart=yes ;;
         --all-projects)
             [ -z "$scope" ] || die '项目范围重复或冲突。' 'Duplicate or conflicting project options.'
@@ -204,7 +216,6 @@ if [ "$install_only" = no ]; then
     fi
 fi
 
-base=$(cd -P "$(dirname "$0")" && pwd -P)
 src=$base/ai-chat-sync
 if [ -f "$src" ]; then
     manifest=$base/SHA256.txt
@@ -240,8 +251,13 @@ fi
 say "程序位置 $exe" "Installed $exe"
 cli="$(quote_path "$exe") --root $(quote_path "$root")"
 if [ -n "$override" ]; then cli="$cli --lang $override"; fi
-say '打开会话仓库页面，新建或连接私有仓库' 'Open the setup page to create or connect a private repository'
-printf '  %s ui\n' "$cli"
+if [ "$desktop" = yes ]; then
+    say '打开桌面客户端，新建或连接私有仓库' 'Open the desktop client to create or connect a private repository'
+    printf '  %s ui\n' "$cli"
+else
+    say '查看创建和连接私有仓库的命令' 'Show commands to create or connect a private repository'
+    printf '  %s repo --help\n' "$cli"
+fi
 say '查看会话仓库地址' 'Show the repository address'
 printf '  %s repo show\n' "$cli"
 case :$PATH: in

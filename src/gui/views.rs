@@ -1,9 +1,6 @@
 //! Native egui views mirroring the streamlined setup, restore, recovery, and search workflows.
 use super::state::{AppState, Screen, SetupTab, password_problem};
-use crate::{
-    i18n::{Mode, tr},
-    reader,
-};
+use crate::i18n::{Mode, tr};
 use eframe::egui::{self, Color32, RichText, TextEdit, ViewportCommand};
 use serde_json::json;
 
@@ -11,10 +8,10 @@ const ACCENT: Color32 = Color32::from_rgb(0x09, 0x69, 0x52);
 const MUTED: Color32 = Color32::from_rgb(0x59, 0x6E, 0x76);
 const ERROR_COLOR: Color32 = Color32::from_rgb(0x9B, 0x36, 0x1F);
 
-pub(super) fn render(app: &mut AppState, ctx: &egui::Context) {
-    render_top_bar(app, ctx);
-    render_side_panel(app, ctx);
-    egui::CentralPanel::default().show(ctx, |ui| {
+pub(super) fn render(app: &mut AppState, parent: &mut egui::Ui, has_tray: bool) {
+    render_top_bar(app, parent, has_tray);
+    render_side_panel(app, parent, has_tray);
+    egui::CentralPanel::default().show(parent, |ui| {
         egui::ScrollArea::vertical().show(ui, |ui| {
             ui.set_max_width(760.0);
             if app.busy && !app.progress.is_empty() {
@@ -44,7 +41,7 @@ pub(super) fn render(app: &mut AppState, ctx: &egui::Context) {
             ui.add_enabled_ui(!app.busy, |ui| match app.screen {
                 Screen::Review => render_review(app, ui),
                 Screen::Restore => render_restore(app, ui),
-                Screen::Search => render_search(app, ui),
+                Screen::Search => super::search::render(app, ui),
                 Screen::Main => match app.state_name() {
                     "uninitialized" => render_init(app, ui),
                     "local" => render_setup(app, ui),
@@ -55,63 +52,77 @@ pub(super) fn render(app: &mut AppState, ctx: &egui::Context) {
     });
 }
 
-fn render_top_bar(app: &mut AppState, ctx: &egui::Context) {
-    egui::TopBottomPanel::top("top_bar").show(ctx, |ui| {
-        ui.horizontal(|ui| {
-            ui.heading(RichText::new("AI Chat Sync").color(ACCENT).strong());
-            ui.separator();
-            let badge = match app.state_name() {
-                "uninitialized" => tr("尚未初始化", "Setup needed"),
-                "local" => tr("仅本机保存", "Local only"),
-                "staged" => tr("地址已保存 · 待启用", "URL saved · Sync off"),
-                _ => tr("已配置同步", "Sync configured"),
-            };
-            ui.label(RichText::new(badge).color(MUTED));
+fn render_top_bar(app: &mut AppState, parent: &mut egui::Ui, has_tray: bool) {
+    egui::Panel::top("top_bar")
+        .resizable(false)
+        .show(parent, |ui| {
+            ui.horizontal(|ui| {
+                ui.heading(RichText::new("AI Chat Sync").color(ACCENT).strong());
+                ui.separator();
+                let badge = match app.state_name() {
+                    "uninitialized" => tr("尚未初始化", "Setup needed"),
+                    "local" => tr("仅本机保存", "Local only"),
+                    "staged" => tr("地址已保存 · 待启用", "URL saved · Sync off"),
+                    _ => tr("已配置同步", "Sync configured"),
+                };
+                ui.label(RichText::new(badge).color(MUTED));
 
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.button(tr("隐藏到托盘", "Hide to tray")).clicked() {
-                    ctx.send_viewport_cmd(ViewportCommand::Visible(false));
-                }
-                let current_mode = app.language["mode"].as_str().unwrap_or("auto");
-                egui::ComboBox::from_id_salt("lang_selector")
-                    .selected_text(match current_mode {
-                        "zh" => "简体中文",
-                        "en" => "English",
-                        _ => tr("跟随系统", "System default"),
-                    })
-                    .show_ui(ui, |ui| {
-                        for (code, label, mode) in [
-                            ("auto", tr("跟随系统", "System default"), Mode::Auto),
-                            ("zh", "简体中文", Mode::Zh),
-                            ("en", "English", Mode::En),
-                        ] {
-                            if ui.selectable_label(current_mode == code, label).clicked() {
-                                app.set_language(mode);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if has_tray && ui.button(tr("隐藏到托盘", "Hide to tray")).clicked() {
+                        app.clear_secrets();
+                        ui.ctx().send_viewport_cmd(ViewportCommand::Visible(false));
+                    }
+                    if app.busy {
+                        ui.disable();
+                    }
+                    let current_mode = match app.language["mode"].as_str() {
+                        Some("en") => "en",
+                        Some("zh") => "zh",
+                        _ => "auto",
+                    };
+                    egui::ComboBox::from_id_salt("lang_selector")
+                        .selected_text(match current_mode {
+                            "zh" => "简体中文",
+                            "en" => "English",
+                            _ => tr("跟随系统", "System default"),
+                        })
+                        .show_ui(ui, |ui| {
+                            for (code, label, mode) in [
+                                ("auto", tr("跟随系统", "System default"), Mode::Auto),
+                                ("zh", "简体中文", Mode::Zh),
+                                ("en", "English", Mode::En),
+                            ] {
+                                if ui.selectable_label(current_mode == code, label).clicked() {
+                                    app.set_language(mode);
+                                }
+                            }
+                        });
+                    if app.state_name() != "uninitialized" {
+                        let in_search = app.screen == Screen::Search;
+                        if ui
+                            .selectable_label(in_search, tr("搜索历史", "Search chats"))
+                            .clicked()
+                        {
+                            app.screen = if in_search {
+                                Screen::Main
+                            } else {
+                                Screen::Search
+                            };
+                            if !in_search && app.search.results.is_empty() {
+                                app.submit_search();
                             }
                         }
-                    });
-                if app.state_name() != "uninitialized" {
-                    let in_search = app.screen == Screen::Search;
-                    if ui
-                        .selectable_label(in_search, tr("搜索历史", "Search chats"))
-                        .clicked()
-                    {
-                        app.screen = if in_search { Screen::Main } else { Screen::Search };
-                        if !in_search && app.search_results.is_empty() {
-                            app.submit_search();
-                        }
                     }
-                }
+                });
             });
         });
-    });
 }
 
-fn render_side_panel(app: &mut AppState, ctx: &egui::Context) {
-    egui::SidePanel::right("archive_rail")
-        .default_width(240.0)
+fn render_side_panel(app: &mut AppState, parent: &mut egui::Ui, has_tray: bool) {
+    egui::Panel::right("archive_rail")
+        .default_size(240.0)
         .resizable(false)
-        .show(ctx, |ui| {
+        .show(parent, |ui| {
             ui.horizontal(|ui| {
                 ui.heading(tr("本机归档", "Local archive"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -123,39 +134,78 @@ fn render_side_panel(app: &mut AppState, ctx: &egui::Context) {
             ui.separator();
             let count = app.sessions();
             ui.label(RichText::new(count.to_string()).size(30.0).strong());
-            ui.label(RichText::new(tr("条会话", if count == 1 { "chat" } else { "chats" })).color(MUTED));
+            ui.label(
+                RichText::new(tr("条会话", if count == 1 { "chat" } else { "chats" })).color(MUTED),
+            );
             ui.add_space(10.0);
-            egui::Grid::new("stats_grid").num_columns(2).spacing([12.0, 6.0]).show(ui, |ui| {
-                ui.label(tr("待同步", "Pending"));
-                ui.label(app.status["pending"].as_u64().map_or("—".into(), |n| n.to_string()));
-                ui.end_row();
-                ui.label(tr("项目范围", "Projects"));
-                let scope = if app.state_name() == "uninitialized" {
-                    tr("尚未设置", "Not set").to_owned()
-                } else if app.status["all_projects"] == true {
-                    tr("全部已授权项目", "All authorized").to_owned()
-                } else {
-                    format!("{}", app.status["project_count"].as_u64().unwrap_or(0))
-                };
-                ui.label(scope);
-                ui.end_row();
-                ui.label(tr("最近扫描", "Last scan"));
-                ui.label(short_time(app.status["last_scan"].as_str(), tr("尚未扫描", "Never")));
-                ui.end_row();
-                ui.label(tr("远端同步", "Last sync"));
-                ui.label(short_time(app.status["last_remote"].as_str(), tr("未启用", "Off")));
-                ui.end_row();
-            });
+            egui::Grid::new("stats_grid")
+                .num_columns(2)
+                .spacing([12.0, 6.0])
+                .show(ui, |ui| {
+                    ui.label(tr("待同步", "Pending"));
+                    ui.label(
+                        app.status["pending"]
+                            .as_u64()
+                            .map_or_else(|| "—".to_owned(), |n| n.to_string()),
+                    );
+                    ui.end_row();
+                    ui.label(tr("项目范围", "Projects"));
+                    let scope = if app.state_name() == "uninitialized" {
+                        tr("尚未设置", "Not set").to_owned()
+                    } else if app.status["all_projects"] == true {
+                        tr("全部已授权项目", "All authorized").to_owned()
+                    } else {
+                        format!("{}", app.status["project_count"].as_u64().unwrap_or(0))
+                    };
+                    ui.label(scope);
+                    ui.end_row();
+                    if let Some(count) = app.status["excluded_count"].as_u64().filter(|n| *n != 0) {
+                        ui.label(tr("排除项目", "Excluded projects"));
+                        ui.label(count.to_string());
+                        ui.end_row();
+                    }
+                    ui.label(tr("最近扫描", "Last scan"));
+                    ui.label(short_time(
+                        app.status["last_scan"].as_str(),
+                        tr("尚未扫描", "Never"),
+                    ));
+                    ui.end_row();
+                    ui.label(tr("远端同步", "Last sync"));
+                    ui.label(short_time(
+                        app.status["last_remote"].as_str(),
+                        tr("未启用", "Off"),
+                    ));
+                    ui.end_row();
+                });
             ui.add_space(12.0);
             ui.separator();
-            ui.label(
-                RichText::new(tr(
-                    "后台定时同步会在本客户端运行期间自动执行。关闭窗口会最小化到系统托盘。",
-                    "Scheduled sync runs automatically while this client is running. Closing the window hides it to the system tray.",
-                ))
-                .small()
-                .color(MUTED),
-            );
+            if app.status["sync_error"] == true || app.background_failed {
+                ui.colored_label(
+                    ERROR_COLOR,
+                    tr(
+                        "上次同步未完成。请检查配置和网络后重试。",
+                        "Last sync failed. Check your settings and connection, then retry.",
+                    ),
+                );
+            }
+            if app.status["download_only"] == true {
+                ui.label(tr(
+                    "仅下载。启用双向同步前不会自动扫描本机。",
+                    "Download only. Local scans are paused until you enable sync.",
+                ));
+            }
+            let close_hint = if has_tray {
+                tr(
+                    "关闭窗口会隐藏到托盘。选择托盘菜单中的“退出”可关闭客户端。",
+                    "Closing hides the window. Choose Quit in the tray menu to exit.",
+                )
+            } else {
+                tr(
+                    "系统托盘不可用，关闭窗口将退出客户端。",
+                    "No system tray is available. Closing the window exits the client.",
+                )
+            };
+            ui.label(RichText::new(close_hint).small().color(MUTED));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
                 if ui.button(tr("启用开机自启", "Enable autostart")).clicked() {
@@ -220,13 +270,42 @@ fn render_init(app: &mut AppState, ui: &mut egui::Ui) {
                 tr("正在建立本机资料库…", "Creating the local archive…"),
             );
         }
-        if ui.button(tr("换了电脑？从仓库恢复", "New computer? Restore")).clicked() {
+        if ui
+            .button(tr("换了电脑？从仓库恢复", "New computer? Restore"))
+            .clicked()
+        {
             app.open_restore();
         }
     });
 }
 
 fn render_setup(app: &mut AppState, ui: &mut egui::Ui) {
+    if app.status["download_only"] == true {
+        ui.heading(tr("仅恢复到本机", "Restored to this device"));
+        ui.label(tr("可以搜索下载的会话。如需双向同步，请重新连接原仓库并确认授权。", "You can search downloaded chats. To sync both ways, reconnect the original repository and confirm access."));
+        if let Some(remote) = app.status["bound_remote"].as_str() {
+            ui.monospace(remote);
+            if ui
+                .button(tr("重新连接原仓库", "Reconnect original repository"))
+                .clicked()
+            {
+                app.submit(
+                    "connect",
+                    json!({"remote":remote}),
+                    tr("正在核对仓库…", "Checking repository…"),
+                );
+            }
+        } else {
+            ui.colored_label(
+                ERROR_COLOR,
+                tr(
+                    "无法读取绑定的仓库地址，请检查本机资料库。",
+                    "Cannot read the linked URL. Check your local archive.",
+                ),
+            );
+        }
+        return;
+    }
     ui.horizontal(|ui| {
         ui.selectable_value(
             &mut app.setup_tab,
@@ -239,7 +318,10 @@ fn render_setup(app: &mut AppState, ui: &mut egui::Ui) {
             tr("连接已有仓库", "Connect existing repository"),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(tr("从仓库恢复", "Restore from repository")).clicked() {
+            if ui
+                .button(tr("从仓库恢复", "Restore from repository"))
+                .clicked()
+            {
                 app.open_restore();
             }
         });
@@ -251,7 +333,11 @@ fn render_setup(app: &mut AppState, ui: &mut egui::Ui) {
         SetupTab::NewRepo => {
             ui.label(tr("Git 平台", "Git provider"));
             ui.horizontal(|ui| {
-                for (id, label) in [("gitee", "Gitee"), ("github", "GitHub"), ("gitlab", "GitLab")] {
+                for (id, label) in [
+                    ("gitee", "Gitee"),
+                    ("github", "GitHub"),
+                    ("gitlab", "GitLab"),
+                ] {
                     ui.selectable_value(&mut app.provider, id, label);
                 }
             });
@@ -294,7 +380,10 @@ fn render_setup(app: &mut AppState, ui: &mut egui::Ui) {
                 .color(MUTED),
             );
             ui.add_space(10.0);
-            if ui.button(tr("验证并连接仓库", "Verify and connect")).clicked() {
+            if ui
+                .button(tr("验证并连接仓库", "Verify and connect"))
+                .clicked()
+            {
                 let remote = app.existing_remote.trim().to_owned();
                 if remote.is_empty() {
                     app.error = tr("请填写仓库地址。", "Enter a repository URL.").to_owned();
@@ -329,7 +418,10 @@ fn render_review(app: &mut AppState, ui: &mut egui::Ui) {
         if ui.button(tr("返回修改", "Edit details")).clicked() {
             app.screen = Screen::Main;
         }
-        if ui.button(tr("确认创建私有仓库", "Create private repository")).clicked() {
+        if ui
+            .button(tr("确认创建私有仓库", "Create private repository"))
+            .clicked()
+        {
             let params = json!({
                 "provider": app.provider,
                 "name": app.repo_name.trim(),
@@ -339,7 +431,10 @@ fn render_review(app: &mut AppState, ui: &mut egui::Ui) {
             app.submit(
                 "create",
                 params,
-                tr("正在创建并验证私有仓库…", "Creating and checking the private repository…"),
+                tr(
+                    "正在创建并验证私有仓库…",
+                    "Creating and checking the private repository…",
+                ),
             );
         }
     });
@@ -362,21 +457,36 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
         .to_owned();
 
     if let Some(transfer) = app.status.get("transfer").and_then(|v| v.as_object()) {
-        let recv = transfer.get("received").and_then(|v| v.as_u64()).unwrap_or(0);
+        let recv = transfer
+            .get("received")
+            .and_then(|v| v.as_u64())
+            .unwrap_or(0);
         let sent = transfer.get("sent").and_then(|v| v.as_u64()).unwrap_or(0);
-        let retry = transfer.get("retry").and_then(|v| v.as_bool()).unwrap_or(false);
+        let retry = transfer
+            .get("retry")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         egui::Frame::group(ui.style())
             .fill(Color32::from_rgb(0xEF, 0xF9, 0xF4))
             .show(ui, |ui| {
                 ui.strong(if retry {
-                    tr("操作完成，但同步尚未成功（可点击立即同步重试）", "Completed, sync pending (click Sync now to retry)")
+                    tr(
+                        "操作完成，但同步尚未成功（可点击立即同步重试）",
+                        "Completed, sync pending (click Sync now to retry)",
+                    )
                 } else {
                     tr("同步结果", "Transfer summary")
                 });
                 ui.label(if crate::i18n::is_zh() {
-                    format!("下载 {recv} 条 · 上传 {sent} 条 · 本机共 {} 条", app.sessions())
+                    format!(
+                        "下载 {recv} 条 · 上传 {sent} 条 · 本机共 {} 条",
+                        app.sessions()
+                    )
                 } else {
-                    format!("{recv} downloaded · {sent} uploaded · {} on this device", app.sessions())
+                    format!(
+                        "{recv} downloaded · {sent} uploaded · {} on this device",
+                        app.sessions()
+                    )
                 });
             });
         ui.add_space(8.0);
@@ -439,7 +549,11 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
             ui.add_space(6.0);
         }
         ui.horizontal(|ui| {
-            if ui.button(tr("从仓库恢复", "Restore from repository")).clicked() {
+            if app.status["download_only"] != true
+                && ui
+                    .button(tr("从仓库恢复", "Restore from repository"))
+                    .clicked()
+            {
                 app.open_restore();
             }
             if !mismatch
@@ -454,13 +568,12 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
                 if app.sync_now_on_enable {
                     params["sync"] = json!(true);
                 }
-                app.submit(
-                    "enable",
-                    params,
-                    tr("正在启用同步…", "Enabling sync…"),
-                );
+                app.submit("enable", params, tr("正在启用同步…", "Enabling sync…"));
             }
-            if ui.button(tr("移除待启用地址", "Remove saved URL")).clicked() {
+            if ui
+                .button(tr("移除待启用地址", "Remove saved URL"))
+                .clicked()
+            {
                 app.submit(
                     "discard",
                     json!({"remote": clone_url}),
@@ -477,7 +590,10 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
                 app.submit(
                     "recovery-info",
                     json!({"remote": clone_url}),
-                    tr("正在检查仓库中的加密备份…", "Checking for an encrypted backup…"),
+                    tr(
+                        "正在检查仓库中的加密备份…",
+                        "Checking for an encrypted backup…",
+                    ),
                 );
             }
         });
@@ -497,7 +613,10 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
                 "设置后，换电脑时可用密码代替离线密钥文件恢复会话。",
                 "Set one to restore chats on another computer without copying a key file.",
             ));
-            if ui.button(tr("设置恢复密码", "Set recovery password")).clicked() {
+            if ui
+                .button(tr("设置恢复密码", "Set recovery password"))
+                .clicked()
+            {
                 app.clear_secrets();
                 app.editing_password = true;
             }
@@ -512,7 +631,10 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
             if !app.new_password.is_empty() {
                 match problem {
                     Some(msg) => ui.colored_label(ERROR_COLOR, msg),
-                    None => ui.colored_label(ACCENT, tr("已达到长度要求。", "Password length looks good.")),
+                    None => ui.colored_label(
+                        ACCENT,
+                        tr("已达到长度要求。", "Password length looks good."),
+                    ),
                 };
             }
             ui.label(tr("再次输入恢复密码", "Confirm recovery password"));
@@ -521,13 +643,20 @@ fn render_saved(app: &mut AppState, ui: &mut egui::Ui) {
                     .password(true)
                     .desired_width(360.0),
             );
-            let matches = !app.repeat_password.is_empty() && *app.new_password == *app.repeat_password;
+            let matches =
+                !app.repeat_password.is_empty() && *app.new_password == *app.repeat_password;
             if !app.repeat_password.is_empty() && !matches {
-                ui.colored_label(ERROR_COLOR, tr("两次输入不一致。", "Passwords do not match."));
+                ui.colored_label(
+                    ERROR_COLOR,
+                    tr("两次输入不一致。", "Passwords do not match."),
+                );
             }
             ui.add_space(6.0);
             ui.horizontal(|ui| {
-                if ui.button(tr("暂不设置，继续使用", "Skip and continue")).clicked() {
+                if ui
+                    .button(tr("暂不设置，继续使用", "Skip and continue"))
+                    .clicked()
+                {
                     app.clear_secrets();
                     app.editing_password = false;
                 }
@@ -567,8 +696,8 @@ fn render_restore(app: &mut AppState, ui: &mut egui::Ui) {
                     ACCENT,
                     if has_backup {
                         tr(
-                            "检测到已有归档且已设置恢复密码。输入密码即可合并并启用双向同步。",
-                            "Existing encrypted archive found with a recovery backup. Enter the password to merge and enable sync.",
+                            "检测到已有归档和密钥备份。输入恢复密码后可选择仅下载或合并。",
+                            "Archive and key backup found. Enter your recovery password and choose whether to merge.",
                         )
                     } else {
                         tr(
@@ -583,7 +712,11 @@ fn render_restore(app: &mut AppState, ui: &mut egui::Ui) {
     let staged = app.state_name() == "staged";
     ui.horizontal(|ui| {
         ui.label(tr("会话仓库地址", "Chat repository URL"));
-        if !staged && ui.button(tr("用 Gitee 账号填入默认地址", "Use my Gitee account")).clicked() {
+        if !staged
+            && ui
+                .button(tr("用 Gitee 账号填入默认地址", "Use my Gitee account"))
+                .clicked()
+        {
             app.submit(
                 "account",
                 json!({"provider": "gitee"}),
@@ -603,6 +736,11 @@ fn render_restore(app: &mut AppState, ui: &mut egui::Ui) {
             .desired_width(360.0),
     );
     ui.add_space(6.0);
+    let has_local = app.sessions() > 0;
+    if has_local {
+        ui.label(tr("本机已有会话。请明确选择合并，或用空资料库仅下载。", "This archive already contains chats. Select merge or use an empty archive for download only."));
+    }
+    ui.label(tr("合并将扫描并立即上传已授权的本地会话。新资料库会包含本机所有受支持来源的全部项目。","Merging scans and uploads authorized local chats immediately. For a new archive this includes all projects from every supported source."));
     ui.checkbox(
         &mut app.merge_local,
         tr(
@@ -614,6 +752,7 @@ fn render_restore(app: &mut AppState, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         if ui.button(tr("返回", "Back")).clicked() {
             app.clear_secrets();
+            app.merge_local = false;
             app.screen = Screen::Main;
         }
         let label = if app.merge_local {
@@ -621,7 +760,10 @@ fn render_restore(app: &mut AppState, ui: &mut egui::Ui) {
         } else {
             tr("仅恢复到本机", "Restore to this device")
         };
-        if ui.button(label).clicked() {
+        if ui
+            .add_enabled(!has_local || app.merge_local, egui::Button::new(label))
+            .clicked()
+        {
             let remote = app.restore_remote.trim().to_owned();
             if remote.is_empty() {
                 app.error = tr("请先填写仓库地址。", "Enter the repository URL first.").to_owned();
@@ -649,53 +791,4 @@ fn render_restore(app: &mut AppState, ui: &mut egui::Ui) {
             }
         }
     });
-}
-
-fn render_search(app: &mut AppState, ui: &mut egui::Ui) {
-    ui.heading(tr("搜索历史会话", "Search archived chats"));
-    ui.horizontal(|ui| {
-        let resp = ui.add(
-            TextEdit::singleline(&mut app.search_query)
-                .hint_text(tr("输入关键词，留空列出最新会话", "Keyword (leave empty for latest)"))
-                .desired_width(420.0),
-        );
-        let enter = resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if enter || ui.button(tr("搜索", "Search")).clicked() {
-            app.submit_search();
-        }
-    });
-    ui.separator();
-    let results = app.search_results.clone();
-    for item in results {
-        let id = item["id"].as_str().unwrap_or("");
-        let title = item["title"].as_str().unwrap_or("");
-        let project = item["project"].as_str().unwrap_or("");
-        let source = item["source"].as_str().unwrap_or("");
-        let updated = short_time(item["updated"].as_str(), "");
-        if ui
-            .selectable_label(
-                app.selected_chat
-                    .as_ref()
-                    .is_some_and(|c| c["id"].as_str() == Some(id)),
-                format!("[{source} / {project}] {title} ({updated})"),
-            )
-            .clicked()
-            && let Ok(doc) = reader::call(&app.root, None, "read_session", &json!({"session_id": id, "limit": 20}))
-        {
-            app.selected_chat = Some(doc);
-        }
-    }
-    if let Some(doc) = &app.selected_chat {
-        ui.separator();
-        ui.strong(doc["title"].as_str().unwrap_or(""));
-        if let Some(msgs) = doc["messages"].as_array() {
-            for msg in msgs {
-                let role = msg["role"].as_str().unwrap_or("");
-                let text = msg["text"].as_str().unwrap_or("");
-                ui.label(RichText::new(role).strong().color(ACCENT));
-                ui.label(text);
-                ui.add_space(4.0);
-            }
-        }
-    }
 }

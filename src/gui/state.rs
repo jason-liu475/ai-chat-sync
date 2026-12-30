@@ -1,11 +1,14 @@
 //! UI state and off-thread worker runner so Git, API, and Argon2id work never blocks rendering.
+use super::search::Search;
 use crate::{i18n::Mode, reader, repository, startup};
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
     sync::mpsc::{self, Receiver, Sender},
     thread,
+    time::{Duration, Instant},
 };
 use zeroize::{Zeroize, Zeroizing};
 
@@ -25,7 +28,7 @@ pub(super) enum SetupTab {
 
 pub(super) enum Job {
     Request { action: &'static str, params: Value },
-    Search { query: String },
+    Read { method: &'static str, params: Value },
     Startup { enable: bool },
 }
 
@@ -35,7 +38,6 @@ pub(super) struct Reply {
 }
 
 pub(super) struct AppState {
-    pub root: PathBuf,
     pub status: Value,
     pub language: Value,
     pub screen: Screen,
@@ -54,10 +56,9 @@ pub(super) struct AppState {
     pub editing_password: bool,
     pub new_password: Zeroizing<String>,
     pub repeat_password: Zeroizing<String>,
-    pub search_query: String,
-    pub search_results: Vec<Value>,
-    pub selected_chat: Option<Value>,
+    pub search: Search,
     pub busy: bool,
+    pub background_failed: bool,
     pub progress: String,
     pub error: String,
     pub toast: String,
@@ -66,34 +67,104 @@ pub(super) struct AppState {
     reply_rx: Receiver<Reply>,
 }
 
+// The worker waits until either a UI request or the next scheduled scan.
+// Running both on this queue prevents competing for the archive lock. Keep
+// scans in a child so large parser / database buffers are freed on exit.
+fn scheduled(root: &Path) -> Result<Value> {
+    if root.join("config.json").try_exists()? && !crate::config::Config::load(root)?.download_only {
+        let mut worker = Command::new(std::env::current_exe()?);
+        worker
+            .current_dir(root)
+            .arg("--root")
+            .arg(root)
+            .args(["sync", "--scheduled"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            worker.creation_flags(0x0800_0000);
+        }
+        anyhow::ensure!(worker.status()?.success(), "Scheduled sync failed");
+    }
+    repository::status(root)
+}
+
+fn next_run(result: &Result<Value>) -> Instant {
+    let seconds = result
+        .as_ref()
+        .ok()
+        .and_then(|data| data["interval"].as_u64())
+        .unwrap_or(300)
+        .clamp(30, 86_400);
+    Instant::now() + Duration::from_secs(seconds)
+}
+
 impl AppState {
     pub fn new(root: PathBuf, ctx: eframe::egui::Context) -> Self {
+        Self::with_scheduler(root, ctx, scheduled)
+    }
+
+    pub(super) fn with_scheduler(
+        root: PathBuf,
+        ctx: eframe::egui::Context,
+        scan: impl Fn(&Path) -> Result<Value> + Send + 'static,
+    ) -> Self {
         let (job_tx, job_rx) = mpsc::channel::<Job>();
         let (reply_tx, reply_rx) = mpsc::channel::<Reply>();
-        let worker_root = root.clone();
+        let language = crate::i18n::refresh(&root);
+        let worker_root = root;
         thread::Builder::new()
             .name("gui-worker".into())
             .spawn(move || {
-                while let Ok(job) = job_rx.recv() {
+                let mut due: Option<Instant> = None;
+                loop {
+                    let job = if let Some(deadline) = due {
+                        match job_rx
+                            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                        {
+                            Ok(job) => job,
+                            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+                            Err(mpsc::RecvTimeoutError::Timeout) => {
+                                let result = scan(&worker_root);
+                                due = Some(next_run(&result));
+                                if reply_tx
+                                    .send(Reply {
+                                        action: "scheduled",
+                                        result,
+                                    })
+                                    .is_err()
+                                {
+                                    break;
+                                }
+                                ctx.request_repaint();
+                                continue;
+                            }
+                        }
+                    } else {
+                        let Ok(job) = job_rx.recv() else { break };
+                        job
+                    };
                     let (action, result) = match job {
                         Job::Request { action, params } => {
                             (action, repository::request(&worker_root, action, params))
                         }
-                        Job::Search { query } => (
-                            "search",
-                            reader::call(
-                                &worker_root,
-                                None,
-                                "search_sessions",
-                                &json!({"query": query, "limit": 30}),
-                            ),
-                        ),
+                        Job::Read { method, params } => {
+                            (method, reader::call(&worker_root, None, method, &params))
+                        }
                         Job::Startup { enable } => (
                             "startup",
                             startup::configure(&worker_root, enable)
                                 .map(|msg| json!({"enabled": enable, "message": msg})),
                         ),
                     };
+                    // Load initial state first, render it, then check for a due scan.
+                    if due.is_none() {
+                        due = Some(Instant::now());
+                    } else if matches!(action, "init" | "enable" | "sync" | "restore") {
+                        due = Some(next_run(&result));
+                    }
                     if reply_tx.send(Reply { action, result }).is_err() {
                         break;
                     }
@@ -102,9 +173,7 @@ impl AppState {
             })
             .expect("spawn gui worker");
 
-        let language = crate::i18n::refresh(&root);
         let mut state = Self {
-            root,
             status: json!({"state": "uninitialized", "repository": null}),
             language,
             screen: Screen::Main,
@@ -123,10 +192,9 @@ impl AppState {
             editing_password: false,
             new_password: Zeroizing::new(String::new()),
             repeat_password: Zeroizing::new(String::new()),
-            search_query: String::new(),
-            search_results: Vec::new(),
-            selected_chat: None,
+            search: Search::default(),
             busy: false,
+            background_failed: false,
             progress: String::new(),
             error: String::new(),
             toast: String::new(),
@@ -161,21 +229,49 @@ impl AppState {
         self.busy = true;
         self.progress = progress.to_owned();
         if self.job_tx.send(Job::Request { action, params }).is_err() {
-            self.busy = false;
-            self.progress.clear();
+            self.worker_stopped();
         }
     }
 
+    fn worker_stopped(&mut self) {
+        self.busy = false;
+        self.progress.clear();
+        self.error = crate::i18n::tr(
+            "后台任务已停止，请重启客户端。",
+            "The worker stopped. Restart the app.",
+        )
+        .to_owned();
+    }
+
     pub fn submit_search(&mut self) {
+        if !self.busy {
+            let params = self.search.start();
+            self.submit_read("search_sessions", params);
+        }
+    }
+
+    pub(super) fn submit_read(&mut self, method: &'static str, params: Value) {
         if self.busy {
             return;
         }
         self.error.clear();
+        self.toast.clear();
         self.busy = true;
-        self.progress = crate::i18n::tr("正在搜索会话…", "Searching chats…").to_owned();
-        let _ = self.job_tx.send(Job::Search {
-            query: self.search_query.clone(),
-        });
+        self.progress = if method == "search_sessions" {
+            crate::i18n::tr("正在搜索会话…", "Searching chats…")
+        } else {
+            crate::i18n::tr("正在读取会话…", "Reading chat…")
+        }
+        .to_owned();
+        if self.job_tx.send(Job::Read { method, params }).is_err() {
+            self.busy = false;
+            self.progress.clear();
+            self.error = crate::i18n::tr(
+                "读取服务已停止，请重启客户端。",
+                "The reader stopped. Restart the app.",
+            )
+            .to_owned();
+        }
     }
 
     pub fn submit_startup(&mut self, enable: bool) {
@@ -185,7 +281,9 @@ impl AppState {
         self.error.clear();
         self.busy = true;
         self.progress = crate::i18n::tr("正在更新开机自启…", "Updating startup item…").to_owned();
-        let _ = self.job_tx.send(Job::Startup { enable });
+        if self.job_tx.send(Job::Startup { enable }).is_err() {
+            self.worker_stopped();
+        }
     }
 
     pub fn refresh_status(&mut self) {
@@ -228,13 +326,22 @@ impl AppState {
         } else {
             String::new()
         };
-        // Smart default: when this archive already has local chats, merge must be enabled.
-        self.merge_local = self.state_name() != "uninitialized" && self.sessions() > 0;
+        // Uploading local history requires a fresh, explicit choice on each restore.
+        self.merge_local = false;
         self.screen = Screen::Restore;
     }
 
     pub fn poll(&mut self) {
         while let Ok(reply) = self.reply_rx.try_recv() {
+            if reply.action == "scheduled" {
+                self.background_failed = reply.result.is_err();
+                if let Ok(status) = reply.result {
+                    self.handle_ok("scheduled", status);
+                }
+                // A foreground request may already be queued. Only its own
+                // reply should clear the busy flag and release form controls.
+                continue;
+            }
             self.busy = false;
             self.progress.clear();
             match reply.result {
@@ -242,7 +349,8 @@ impl AppState {
                 Err(err) => {
                     let msg = err.to_string();
                     if reply.action == "enable"
-                        && (msg.contains("密钥不匹配") || msg.to_ascii_lowercase().contains("different key"))
+                        && (msg.contains("密钥不匹配")
+                            || msg.to_ascii_lowercase().contains("different key"))
                     {
                         self.remote_check = Some(json!({
                             "archive": "mismatch",
@@ -283,10 +391,8 @@ impl AppState {
                 }
                 .to_owned();
             }
-            "search" => {
-                self.search_results = data.as_array().cloned().unwrap_or_default();
-                self.selected_chat = None;
-            }
+            "search_sessions" => self.search.receive_results(data),
+            "read_session" => self.search.receive_page(data),
             "startup" => {
                 self.startup_enabled = data["enabled"].as_bool();
                 self.toast = data["message"].as_str().unwrap_or("").to_owned();
@@ -308,13 +414,18 @@ impl AppState {
                     "create" => {
                         self.screen = Screen::Main;
                         self.consent = false;
-                        self.toast = crate::i18n::tr("私有仓库已创建", "Private repository created")
-                            .to_owned();
+                        self.toast =
+                            crate::i18n::tr("私有仓库已创建", "Private repository created")
+                                .to_owned();
                     }
                     "connect" => {
                         self.existing_remote.clear();
                         self.consent = false;
-                        if self.remote_check.as_ref().is_some_and(|c| c["archive"] == "mismatch") {
+                        if self
+                            .remote_check
+                            .as_ref()
+                            .is_some_and(|c| c["archive"] == "mismatch")
+                        {
                             self.open_restore();
                         } else {
                             self.screen = Screen::Main;
@@ -332,6 +443,7 @@ impl AppState {
                         self.toast = crate::i18n::tr("已启用同步", "Sync enabled").to_owned();
                     }
                     "sync" => {
+                        self.background_failed = false;
                         let sent = self.status["transfer"]["sent"].as_u64().unwrap_or(0);
                         let recv = self.status["transfer"]["received"].as_u64().unwrap_or(0);
                         self.toast = if crate::i18n::is_zh() {
@@ -343,14 +455,13 @@ impl AppState {
                     "set-recovery" => {
                         self.editing_password = false;
                         self.clear_secrets();
-                        self.toast = crate::i18n::tr(
-                            "已保存加密密钥备份",
-                            "Encrypted key backup saved",
-                        )
-                        .to_owned();
+                        self.toast =
+                            crate::i18n::tr("已保存加密密钥备份", "Encrypted key backup saved")
+                                .to_owned();
                     }
                     "restore" => {
                         self.clear_secrets();
+                        self.search = Search::default();
                         self.screen = Screen::Main;
                         self.toast = crate::i18n::tr("恢复完成", "Restore complete").to_owned();
                     }

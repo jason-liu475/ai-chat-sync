@@ -96,11 +96,15 @@ fn stdio_real_binary() -> Result<()> {
     let root = p.join("mcp");
     setup(&root)?;
     fixture(p, "a", "course", "跨端搜索")?;
+    fixture(p, "b", "other", "其他项目")?;
     archive::sync(&root, p, true, false)?;
+    let global = reader::call(&root, None, "sync_status", &Value::Null)?;
+    assert_eq!(global["pending"], 2);
+    assert_eq!(global["scan"]["updated"], 2);
     let mut child = Command::new(env!("CARGO_BIN_EXE_ai-chat-sync"))
         .arg("--root")
         .arg(&root)
-        .args(["mcp", "--no-watch"])
+        .args(["mcp", "--no-watch", "--project", "course"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -110,6 +114,7 @@ fn stdio_real_binary() -> Result<()> {
         json!({"method":"notifications/initialized"}),
         json!({"id":2,"method":"tools/list"}),
         json!({"id":3,"method":"tools/call","params":{"name":"search_sessions","arguments":{"query":"跨端"}}}),
+        json!({"id":4,"method":"tools/call","params":{"name":"sync_status","arguments":{}}}),
     ];
     for mut req in reqs {
         req["jsonrpc"] = "2.0".into();
@@ -122,7 +127,7 @@ fn stdio_real_binary() -> Result<()> {
         .lines()
         .map(serde_json::from_str::<Value>)
         .collect::<Result<Vec<_>, _>>()?;
-    assert_eq!(lines.len(), 3);
+    assert_eq!(lines.len(), 4);
     assert_eq!(lines[1]["result"]["tools"].as_array().unwrap().len(), 5);
     assert!(
         lines[2]["result"]["content"][0]["text"]
@@ -130,6 +135,9 @@ fn stdio_real_binary() -> Result<()> {
             .unwrap()
             .contains("跨端搜索")
     );
+    let status: Value =
+        serde_json::from_str(lines[3]["result"]["content"][0]["text"].as_str().unwrap())?;
+    assert_eq!(status, json!({"sessions":1,"pending":1}));
     Ok(())
 }
 #[test]

@@ -95,6 +95,50 @@ fn help_and_usage_errors_follow_the_selected_language_before_init() -> Result<()
 }
 
 #[test]
+fn setup_guidance_matches_the_available_interface() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    for lang in ["zh", "en"] {
+        let root = temp.path().join(lang);
+        let help = run(&root, &["--lang", lang, "--help"], 0);
+        let init = json(
+            &root,
+            &[
+                "--lang",
+                lang,
+                "init",
+                "--all-projects",
+                "--source",
+                "inbox",
+            ],
+        );
+        let setup = if cfg!(feature = "gui") {
+            "ai-chat-sync ui"
+        } else {
+            "ai-chat-sync repo --help"
+        };
+        assert_eq!(init["setup"], setup);
+        assert!(help.contains(setup), "{help}");
+        let lists_ui = help
+            .lines()
+            .any(|line| line.split_whitespace().next() == Some("ui"));
+        assert_eq!(lists_ui, cfg!(feature = "gui"), "{help}");
+        #[cfg(not(feature = "gui"))]
+        {
+            assert!(!help.contains("ai-chat-sync ui"), "{help}");
+            assert!(run(&root, &["--lang", lang, "repo", "--help"], 0).contains("create"));
+            let hint = if lang == "zh" {
+                "无界面"
+            } else {
+                "headless CLI"
+            };
+            assert!(run(&root, &["--lang", lang, "ui"], 1).contains(hint));
+            assert!(run(&root, &["--lang", lang, "ui", "--help"], 0).contains(hint));
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn changing_language_preserves_content_and_machine_readable_results() -> Result<()> {
     let temp = tempfile::tempdir()?;
     let root = temp.path().join("archive");

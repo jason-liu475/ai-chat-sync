@@ -1,4 +1,4 @@
-# AI Chat Sync 0.6.0 · 会话仓库、Rust CLI 与 MCP
+# AI Chat Sync 0.7.0 · 会话仓库、Rust CLI 与 MCP
 
 把各个 AI 客户端的本地会话按项目归档。可在终端搜索、分页阅读或生成交接摘录，也能通过标准输入输出接入 Codex 等 MCP 客户端。桌面版内置原生客户端界面与系统托盘（无浏览器或本机网页服务），运行期间后台自动定时同步。不同设备可以使用同一个专用私有 Git 仓库同步密文。离线模式不需要 Git，远端同步需要 Git 和托管平台凭据。
 
@@ -82,9 +82,9 @@ ai-chat-sync repo enable https://gitee.com/your-name/ai-chat-history.git --confi
 将对应 tar.gz 解压到新的空目录。以下使用 Mac 通用包名，Linux 换成对应文件名。普通用户即可安装。
 
 ```sh
-mkdir ai-chat-sync-0.6.0
-tar -xzf ai-chat-sync-0.6.0-macos-universal.tar.gz -C ai-chat-sync-0.6.0
-cd ai-chat-sync-0.6.0
+mkdir ai-chat-sync-0.7.0
+tar -xzf ai-chat-sync-0.7.0-macos-universal.tar.gz -C ai-chat-sync-0.7.0
+cd ai-chat-sync-0.7.0
 ./ai-chat-sync doctor
 sh ./setup.sh --all-projects --client codex
 ```

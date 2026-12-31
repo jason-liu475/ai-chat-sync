@@ -8,6 +8,8 @@ export HOME="$work/home"
 mkdir "$HOME" "$work/pkg"
 tar -xzf "$1" -C "$work/pkg"
 cd "$work/pkg"
+test -s LICENSE
+test -s THIRD-PARTY-NOTICES.txt
 test -f CLI-ONLY.txt
 test ! -e ai-chat-sync-ui.sh
 test -x ai-chat-sync

@@ -1,4 +1,4 @@
-**English**  ·  [简体中文](README.zh-CN.md)  ·  [v0.6.0](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)
+**English**  ·  [简体中文](README.zh-CN.md)  ·  [v0.7.0](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.7.0)  ·  [MIT License](LICENSE)
 
 ![AI Chat Sync • Rust / CLI / MCP](docs/cover.svg)
 
@@ -6,7 +6,7 @@
 
 You worked out a fix with Cursor at the office. At home, you open Codex. **Ask what you decided, what’s still broken, and where to start.** AI Chat Sync finds the original messages across tools and makes them available to your assistant through MCP.
 
-**[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz)  ·  [Linux x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz)  ·  [All downloads](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.6.0)**
+**[Windows x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-windows-x64.zip)  ·  [macOS Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-macos-universal.tar.gz)  ·  [Linux x64 CLI](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-x64-musl.tar.gz)  ·  [All downloads](https://github.com/jason-liu475/ai-chat-sync/releases/tag/v0.7.0)**
 
 - **$0 to run locally.** Search offline without an account, API key, subscription or server. Your AI client and optional Git host have their own terms and limits.
 - **Unpack and run.** Choose the Rust desktop app or a lightweight CLI for servers. Neither needs Python or Node.js.
@@ -17,13 +17,14 @@ You worked out a fix with Cursor at the office. At home, you open Codex. **Ask w
 
 | System | Download | Open after extraction |
 |---|---|---|
-| Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-windows-x86.zip) | Double-click `ai-chat-sync.exe` |
-| macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-macos-x64.tar.gz) | Double-click `ai-chat-sync-ui.command` |
-| Linux | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-linux-x86-musl.tar.gz) | `./ai-chat-sync --help` |
+| Windows | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-windows-x64.zip) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-windows-arm64.zip) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-windows-x86.zip) | Double-click `ai-chat-sync.exe` |
+| macOS | [Universal](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-macos-universal.tar.gz) · [Apple silicon](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-macos-arm64.tar.gz) · [Intel](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-macos-x64.tar.gz) | Double-click `ai-chat-sync-ui.command` |
+| Linux desktop | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-x64-gnu.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-arm64-gnu.tar.gz) | `./ai-chat-sync ui` |
+| Linux CLI | [x64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-x64-musl.tar.gz) · [ARM64](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-arm64-musl.tar.gz) · [ARMv7](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-armv7-musl.tar.gz) · [x86](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-linux-x86-musl.tar.gz) | `./ai-chat-sync --help` |
 
 Most Windows PCs use x64. The Universal download works on both Intel and Apple silicon Macs. The desktop app and CLI follow your system language. On Chinese systems they use Simplified Chinese. Other systems use English.
 
-On this branch, desktop builds open a native window. The v0.6.0 links above still point to the earlier release with a browser-based setup page. New Linux **musl** packages include the CLI and MCP server only. For the native Linux window, use a **GNU** desktop build with `./ai-chat-sync ui`.
+The desktop app opens a native window. Linux **GNU** builds require a graphical session, GTK 3 and Ayatana AppIndicator. For servers, containers and NAS devices, choose a static **musl** package with the CLI and MCP server.
 
 ### Switch languages
 
@@ -107,8 +108,12 @@ Intel Core i5-10400, 32 GiB RAM, 10 projects, 1,000 synthetic 2 KiB text files. 
 
 - **Keep your chat repository private and separate from this software repository.** The archive uses SQLite, zstd and AES-256-GCM. File sizes, counts and update times may still be visible. Only sync data you’re allowed to store with that provider.
 - The recovery password is optional for daily use. A new device needs the password for an existing encrypted backup or an offline key. Git access alone cannot unlock your history. On Unix, protect the local `vault.key` and use disk encryption.
-- Compare your download with [SHA-256 checksums](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.6.0/ai-chat-sync-0.6.0-SHA256SUMS.txt). Windows packages have no publisher signature. Mac packages have no Apple Developer ID signature or notarization.
+- Compare your download with [SHA-256 checksums](https://github.com/jason-liu475/ai-chat-sync/releases/download/v0.7.0/ai-chat-sync-0.7.0-SHA256SUMS.txt). Windows packages have no publisher signature. Mac packages have no Apple Developer ID signature or notarization.
 
-[Full guide in Chinese](docs/guide.zh-CN.md) · [Report an issue without private logs](https://github.com/jason-liu475/ai-chat-sync/issues) · [Third-party notices](THIRD-PARTY-NOTICES.txt)
+[Full guide in Chinese](docs/guide.zh-CN.md) · [Report an issue without private logs](https://github.com/jason-liu475/ai-chat-sync/issues)
 
 To build from source, use Rust 1.96 or later and a C toolchain. Run `cargo test --locked` and `cargo build --release --locked`. The executable is in `target/release/`. On Linux, desktop builds need the system libraries listed in the [build guide](docs/guide.zh-CN.md). Append `--no-default-features` to the test and build commands for CLI-only builds.
+
+## License
+
+AI Chat Sync is available under the [MIT License](LICENSE). You can use, modify and distribute it, including in commercial products. Keep the copyright and license notices with copies or substantial portions of the software. Dependencies retain their [own licenses](THIRD-PARTY-NOTICES.txt).

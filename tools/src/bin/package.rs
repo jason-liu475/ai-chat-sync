@@ -303,6 +303,7 @@ fn main() -> Result<()> {
     verify_inventory(&lock, &notices)?;
     files.insert("THIRD-PARTY-NOTICES.txt".into(), notices.into_bytes());
     for doc in [
+        "LICENSE",
         "README.md",
         "README.zh-CN.md",
         "docs/cover.svg",

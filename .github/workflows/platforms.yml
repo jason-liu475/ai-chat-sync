@@ -2,12 +2,47 @@ name: Build and verify CLI packages
 
 "on":
   workflow_dispatch:
+    inputs:
+      macos_arm64_from_intel:
+        description: Build only the Apple silicon package on an Intel Mac when ARM runners are unavailable
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
+  macos-arm64-cross:
+    if: inputs.macos_arm64_from_intel
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    env:
+      RUSTUP_TOOLCHAIN: '1.96.0'
+      BINARY: target/aarch64-apple-darwin/release/ai-chat-sync
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Cross-compile the desktop app with the macOS SDK
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --target aarch64-apple-darwin --no-self-update
+          MACOSX_DEPLOYMENT_TARGET=11.0 cargo build --locked --release --target aarch64-apple-darwin
+          test "$(lipo -archs "$BINARY")" = arm64
+          codesign --verify --strict --verbose "$BINARY"
+      - name: Package the verified ARM64 executable
+        run: >-
+          cargo run --locked --manifest-path tools/Cargo.toml --bin package --
+          --target aarch64-apple-darwin --binary "${{ env.BINARY }}" --out dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ai-chat-sync-aarch64-apple-darwin
+          path: dist/ai-chat-sync-*-macos-arm64.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
   platform:
+    if: ${{ !inputs.macos_arm64_from_intel }}
     name: ${{ matrix.target }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60

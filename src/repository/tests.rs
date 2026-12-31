@@ -211,7 +211,10 @@ fn download_only_restore_blocks_automatic_import_until_enabled() -> Result<()> {
     let manual = crate::archive::sync(&root, dir.path(), true, false)?;
     assert_eq!(manual["sessions"], 1);
     assert!(manual.get("sent").is_none());
-    assert_eq!(timer()?["download_only"], true);
+    let scheduled = timer()?;
+    assert_eq!(scheduled["download_only"], true, "{scheduled}");
+    assert!(scheduled.get("sent").is_none());
+    assert!(status(&root)?["last_remote"].is_null());
     assert!(execute(&root, enable(false), &mock).is_err());
     let active = execute(&root, enable(true), &mock)?;
     assert_eq!(active["download_only"], false);
